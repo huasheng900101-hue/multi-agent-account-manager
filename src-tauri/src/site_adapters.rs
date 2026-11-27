@@ -112,38 +112,6 @@ pub fn builtin_site_adapters() -> Vec<SiteAdapterConfig> {
       async_agent: true,
     },
     SiteAdapterConfig {
-      id: "hark".to_string(),
-      name: "Hark".to_string(),
-      host_patterns: svec(&["app.hark.com", "*.hark.com", "hark.com"]),
-      composer_selectors: svec(&["textarea[placeholder*=\"消息\"]", "textarea"]),
-      send_button_selectors: svec(&["button[type=\"submit\"]", "button[aria-label*=\"发送\"]"]),
-      stop_button_selectors: svec(&[
-        "button[aria-label*=\"停止\"]",
-        "button[data-testid*=\"stop\" i]",
-      ]),
-      message_list_selectors: svec(&["[data-testid=\"message-list\"]"]),
-      assistant_message_selectors: svec(&[
-        "[data-message-author-role=\"assistant\"]",
-        "[data-testid*=\"assistant\" i]",
-      ]),
-      new_chat_selectors: Vec::new(),
-      new_chat_url: None,
-      thread_url_patterns: Vec::new(),
-      transient_status_words: svec(&[
-        "已阅读",
-        "给 Hark 发消息",
-        "Hark",
-        "正在搜索网页",
-        "正在搜索",
-        "搜索中",
-        "正在思考",
-        "思考中",
-      ]),
-      chat_api_patterns: svec(&["/api/messages/send", "/api/messages/", "/api/chat"]),
-      prefer_enter_submit: false,
-      async_agent: true,
-    },
-    SiteAdapterConfig {
       id: "generic".to_string(),
       name: "通用适配兜底".to_string(),
       host_patterns: svec(&["*"]),
@@ -637,7 +605,6 @@ mod tests {
     let dir = temp_dir("adapters-builtin");
     assert_eq!(resolve_adapter_for_host(&dir, "muse.ai").id, "muse");
     assert_eq!(resolve_adapter_for_host(&dir, "sub.muse.ai").id, "muse");
-    assert_eq!(resolve_adapter_for_host(&dir, "app.hark.com").id, "hark");
     assert_eq!(resolve_adapter_for_host(&dir, "unknown.example.org").id, "generic");
     let _ = fs::remove_dir_all(&dir);
   }
