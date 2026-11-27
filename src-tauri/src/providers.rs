@@ -112,32 +112,6 @@ pub fn builtin_provider_specs() -> Vec<ProviderSpec> {
         "idmsa.apple.com".to_string(),
       ],
     },
-    ProviderSpec {
-      info: ProviderInfo {
-        id: ProviderId::hark(),
-        name: "Hark".to_string(),
-        short_name: "Hark".to_string(),
-        enabled: true,
-        status_text: "已启用".to_string(),
-        entry_url: "https://app.hark.com/".to_string(),
-        homepage_url: "https://hark.com/".to_string(),
-        callback_origins: vec![
-          "https://app.hark.com".to_string(),
-          "https://hark.com".to_string(),
-        ],
-        verified_methods: vec![
-          "email".to_string(),
-          "phone".to_string(),
-          "apple".to_string(),
-        ],
-      },
-      allowed_hosts: vec![
-        "app.hark.com".to_string(),
-        "hark.com".to_string(),
-        "appleid.apple.com".to_string(),
-        "idmsa.apple.com".to_string(),
-      ],
-    },
   ]
 }
 
