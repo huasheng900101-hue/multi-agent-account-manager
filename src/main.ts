@@ -140,6 +140,7 @@ const PROVIDER_LOGOS: Record<string, ProviderLogoSpec> = {
 };
 
 const GROUP_SKILL_PRESETS: Array<Omit<GroupSharedSkill, "id" | "enabled">> = [
+  {
     name: "极致简洁中文",
     description: "约束各成员直接给结论和关键点，禁止寒暄和铺垫。",
     content: "统一使用简体中文回复；直接给结论、关键依据和可执行方案，禁止客套和冗余铺垫。",
