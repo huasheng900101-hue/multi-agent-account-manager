@@ -1764,7 +1764,6 @@ fn is_provider_identity_email(email: &str) -> bool {
   let lower = email.to_ascii_lowercase();
   lower.ends_with("@muse.ai")
     || lower.ends_with("@mail.muse.ai")
-    || lower.ends_with("@hark.com")
     || lower.ends_with("@meta.com")
     || lower.ends_with("@facebook.com")
 }
