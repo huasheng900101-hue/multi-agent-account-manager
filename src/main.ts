@@ -10871,7 +10871,7 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
       if (!tracking) return;
       tracking = false;
       if (decided && dx > 60) {
-        el.style.transition = "transform .25s ease-in";
+        el.style.transition = "transform .25s ease-out";
         el.style.transform = "translateX(100%)";
         window.setTimeout(() => {
           onBack();

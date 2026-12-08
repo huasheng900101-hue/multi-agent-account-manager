@@ -11391,12 +11391,12 @@ html,body,#app{overflow-x:hidden !important;max-width:100vw}
 @keyframes direct-slide-in{from{transform:translateX(100%)}to{transform:translateX(0)}}
 @keyframes direct-slide-out{from{transform:translateX(0)}to{transform:translateX(100%)}}
 .mobile-shell .inline-modal.direct-fullscreen-overlay.animate-in{animation:direct-slide-in .28s ease-out}
-.mobile-shell .inline-modal.direct-fullscreen-overlay.animate-out{animation:direct-slide-out .28s ease-in forwards}
+.mobile-shell .inline-modal.direct-fullscreen-overlay.animate-out{animation:direct-slide-out .28s ease-out forwards}
 .mobile-shell .group-chat-stage.animate-in{animation:direct-slide-in .28s ease-out}
-.mobile-shell .group-chat-stage.animate-out{animation:direct-slide-out .25s ease-in forwards}
+.mobile-shell .group-chat-stage.animate-out{animation:direct-slide-out .25s ease-out forwards}
 /* ---- 群聊底栏输入：微信式——容器透明无白框，输入框本身是胶囊 ---- */
 .wx-mobile .group-composer{margin:0 !important;background:transparent !important;border:none !important;box-shadow:none !important;padding:8px 18% calc(8px + env(safe-area-inset-bottom,0px)) !important}
-.group-composer .group-chat-input,.wx-mobile .group-chat-input{background:rgba(255,255,255,.14) !important;backdrop-filter:blur(20px) saturate(1.8);-webkit-backdrop-filter:blur(20px) saturate(1.8);border:1px solid var(--glass-border) !important;border-radius:999px !important;box-shadow:none !important}
+.group-composer .group-chat-input,.wx-mobile .group-chat-input{background:rgba(255,255,255,.88) !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important;border:1px solid var(--glass-border) !important;border-radius:999px !important;box-shadow:none !important}
 
 /* ---- 动画：按压反馈、平滑滚动、切 tab 淡入 ---- */
 .mobile-im-scroll{scroll-behavior:smooth}
@@ -11596,14 +11596,12 @@ button:active{transform:scale(.96)}
   padding-bottom:calc(env(safe-area-inset-bottom,0px) + 76px) !important;
 }
 
-/* ---- 悬浮胶囊去毛玻璃防闪：滑动时 backdrop-filter 会闪，改实色半透明 ---- */
+/* ---- 悬浮胶囊去毛玻璃防闪：滑动时 backdrop-filter 会闪，改实色半透明（发送按钮除外，保持橙色） ---- */
 .mobile-shell .inline-modal.direct-fullscreen-overlay .wx-float-btn,
 .mobile-shell .inline-modal.direct-fullscreen-overlay .wx-float-title,
 .mobile-shell .inline-modal.direct-fullscreen-overlay .direct-attach-btn,
-.mobile-shell .inline-modal.direct-fullscreen-overlay .group-send-btn,
 .mobile-shell .group-chat-stage .wx-float-btn,
 .mobile-shell .group-chat-stage .wx-float-title,
-.mobile-shell .group-chat-stage .group-send-btn,
 .mobile-shell .inline-modal.direct-fullscreen-overlay .direct-hdr-menu,
 .mobile-shell .group-chat-stage .direct-hdr-menu{
   backdrop-filter:none !important;
@@ -11613,14 +11611,24 @@ button:active{transform:scale(.96)}
 :root[data-theme="dark"] .mobile-shell .inline-modal.direct-fullscreen-overlay .wx-float-btn,
 :root[data-theme="dark"] .mobile-shell .inline-modal.direct-fullscreen-overlay .wx-float-title,
 :root[data-theme="dark"] .mobile-shell .inline-modal.direct-fullscreen-overlay .direct-attach-btn,
-:root[data-theme="dark"] .mobile-shell .inline-modal.direct-fullscreen-overlay .group-send-btn,
 :root[data-theme="dark"] .mobile-shell .group-chat-stage .wx-float-btn,
 :root[data-theme="dark"] .mobile-shell .group-chat-stage .wx-float-title,
-:root[data-theme="dark"] .mobile-shell .group-chat-stage .group-send-btn,
 :root[data-theme="dark"] .mobile-shell .inline-modal.direct-fullscreen-overlay .direct-hdr-menu,
 :root[data-theme="dark"] .mobile-shell .group-chat-stage .direct-hdr-menu{
   background:rgba(38,38,42,.88) !important;
 }
+/* ---- 发送按钮恢复橙色 ---- */
+.mobile-shell .inline-modal.direct-fullscreen-overlay .group-send-btn,
+.mobile-shell .group-chat-stage .group-send-btn{
+  background:var(--wx-mob-accent) !important;
+  border-color:var(--wx-mob-accent) !important;
+  color:#ffffff !important;
+  backdrop-filter:none !important;
+  -webkit-backdrop-filter:none !important;
+}
+/* ---- 输入框去毛玻璃，改半透明实心（四个胶囊各自独立，不连成一片） ---- */
+.group-composer .group-chat-input,.wx-mobile .group-chat-input{background:rgba(255,255,255,.88) !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important;border:1px solid var(--glass-border) !important;border-radius:999px !important;box-shadow:none !important}
+:root[data-theme="dark"] .group-composer .group-chat-input,:root[data-theme="dark"] .wx-mobile .group-chat-input{background:rgba(38,38,42,.88) !important}
 
 /* ---- 按钮 / 输入框 / 弹窗 ---- */
 .btn,.wx-pill-btn,.wx-toolbar-chip,.wx-hdr-btn,.mini-btn{border-radius:999px !important}
