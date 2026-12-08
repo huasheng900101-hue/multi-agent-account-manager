@@ -11444,6 +11444,42 @@ button:active{transform:scale(.96)}
 .wx-mobile .direct-fullscreen-overlay .cue-direct-composer,
 .wx-mobile .direct-fullscreen-overlay .direct-composer{margin:0 !important;background:transparent !important;border:none !important;box-shadow:none !important;padding:8px 18% calc(8px + env(safe-area-inset-bottom,0px)) !important}
 
+/* ---- 聊天页胶囊悬浮：顶栏/角色栏/输入框直接浮在消息页面上，消息从胶囊底下透出来 ---- */
+.mobile-shell .inline-modal.direct-fullscreen-overlay .cue-direct-modal{position:relative !important}
+.mobile-shell .inline-modal.direct-fullscreen-overlay .group-chat-header,
+.mobile-shell .inline-modal.direct-fullscreen-overlay .cue-direct-header,
+.mobile-shell .inline-modal.direct-fullscreen-overlay .wx-mob-chat-header{
+  position:absolute !important;
+  top:calc(env(safe-area-inset-top,0px) + 8px) !important;
+  left:16px !important;right:16px !important;
+  margin:0 !important;
+  padding:6px 10px !important;
+  flex-direction:row !important;
+  align-items:center !important;
+  z-index:20 !important;
+}
+.mobile-shell .inline-modal.direct-fullscreen-overlay .cue-agent-bar{
+  position:absolute !important;
+  top:calc(env(safe-area-inset-top,0px) + 64px) !important;
+  left:16px !important;right:16px !important;
+  margin:0 !important;
+  z-index:20 !important;
+}
+.mobile-shell .inline-modal.direct-fullscreen-overlay .group-composer,
+.mobile-shell .inline-modal.direct-fullscreen-overlay .cue-direct-composer,
+.mobile-shell .inline-modal.direct-fullscreen-overlay .direct-composer{
+  position:absolute !important;
+  bottom:calc(8px + env(safe-area-inset-bottom,0px)) !important;
+  left:18% !important;right:18% !important;
+  margin:0 !important;
+  padding:8px 0 0 !important;
+  z-index:20 !important;
+}
+.mobile-shell .inline-modal.direct-fullscreen-overlay .group-messages{
+  padding-top:calc(env(safe-area-inset-top,0px) + 108px) !important;
+  padding-bottom:calc(env(safe-area-inset-bottom,0px) + 92px) !important;
+}
+
 /* ---- 按钮 / 输入框 / 弹窗 ---- */
 .btn,.wx-pill-btn,.wx-toolbar-chip,.wx-hdr-btn,.mini-btn{border-radius:999px !important}
 .btn.primary{background:var(--primary) !important;border-color:transparent !important}
