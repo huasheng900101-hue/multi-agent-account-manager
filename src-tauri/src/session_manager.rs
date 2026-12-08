@@ -25664,7 +25664,7 @@ impl SessionManager {
         return None;
       }
     }
-    Some(s.chars().take(240).collect())
+    Some(s.chars().take(4000).collect())
   }
 
   #[allow(clippy::too_many_arguments)]
@@ -25902,9 +25902,8 @@ impl SessionManager {
       skill_lines
     };
 
-    let is_webview_parallel = !member_key.provider_id.is_external()
-      && group.workflow_mode == GroupWorkflowMode::Parallel
-      && stage_clean.is_none();
+    // WeChat-style: always include full group history for every member.
+    let is_webview_parallel = false;
     let note_section = if locked.store.settings.ai_note_access_enabled {
       Some(note_agent::build_note_index_prompt(&locked.store.notes))
     } else {
