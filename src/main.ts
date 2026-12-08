@@ -10444,7 +10444,7 @@ function renderGroupRightStage(state: ManagerSnapshot): string {
                       <button id="group-new-topic-clean-btn" class="btn" type="button">${tHtml("全清空")}</button>
                       <button id="group-new-topic-cancel-btn" class="btn" type="button">${tHtml("取消")}</button>
                     </div>`
-                  : `                     `
+                  : `<button id="group-new-topic-btn" class="wx-toolbar-chip" type="button">${tHtml("新话题")}</button>`
               }
             </div>
           </div>
