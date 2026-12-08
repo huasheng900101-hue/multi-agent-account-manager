@@ -556,12 +556,12 @@ final class AccountWebViewController: UIViewController, WKNavigationDelegate, WK
       titleLabel.centerXAnchor.constraint(equalTo: headerView.centerXAnchor),
       titleLabel.centerYAnchor.constraint(equalTo: headerView.centerYAnchor),
 
-      contentContainer.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+      contentContainer.topAnchor.constraint(equalTo: headerView.bottomAnchor),
       contentContainer.leadingAnchor.constraint(equalTo: view.leadingAnchor),
       contentContainer.trailingAnchor.constraint(equalTo: view.trailingAnchor),
       contentContainer.bottomAnchor.constraint(equalTo: view.bottomAnchor),
 
-      popupContainer.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+      popupContainer.topAnchor.constraint(equalTo: headerView.bottomAnchor),
       popupContainer.leadingAnchor.constraint(equalTo: view.leadingAnchor),
       popupContainer.trailingAnchor.constraint(equalTo: view.trailingAnchor),
       popupContainer.bottomAnchor.constraint(equalTo: view.bottomAnchor),

@@ -4853,7 +4853,7 @@ async function callCommand(
     if (optimisticTarget) {
       optimisticSwitching = optimisticTarget;
       if (snapshot) {
-        snapshot = { ...snapshot, activeAccount: null, activeGroupId: null };
+        snapshot = { ...snapshot, activeAccount: null };
       }
       render();
       restoreScrollPosition();
@@ -4899,7 +4899,7 @@ async function callCommand(
   if (optimisticTarget) {
     optimisticSwitching = optimisticTarget;
     if (snapshot) {
-      snapshot = { ...snapshot, activeAccount: null, activeGroupId: null };
+      snapshot = { ...snapshot, activeAccount: null };
     }
     render();
     restoreScrollPosition();
@@ -17677,6 +17677,7 @@ async function bootstrap(): Promise<void> {
   });
 
   snapshot = await invoke<ManagerSnapshot>("get_manager_state");
+  snapshot = { ...snapshot, activeAccount: null, activeGroupId: null, switchingAccount: null };
   document.documentElement.dataset.platform = snapshot.platform;
   syncAndroidDocumentZoom(clampUiZoomPercent(snapshot.settings.uiZoomPercent));
   applyTheme();
