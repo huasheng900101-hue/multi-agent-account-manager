@@ -1511,10 +1511,12 @@ let optimisticSwitching: AccountKey | null = null;
 let busy = false;
 let viewMode: "provider" | "groups" = "provider";
 let mobileGroupListOpen = false;
+let shouldAnimateGroupStage = false;
 type MobileTab = "messages" | "contacts" | "me";
 let mobileTab: MobileTab = "messages";
 let mobileTabJustSwitched = false;
 let mobileQuickMenuOpen = false;
+let directHdrMenuOpen = false;
 let mobileQuotaSyncing = false;
 let mobileContactQuery = "";
 let mobileMessagesQuery = "";
@@ -7819,7 +7821,7 @@ function renderMobileMessagesTab(state: ManagerSnapshot): string {
   return `
     <div class="mobile-im-header wx-mob-header">
       <div class="mobile-im-toprow">
-        <button id="mobile-refresh-quotas-btn" class="mobile-toprow-btn ${mobileQuotaSyncing ? "spinning" : ""}" type="button" title="${tHtml("刷新全部账号额度")}" aria-label="${tHtml("刷新全部账号额度")}">${ICON_REFRESH}<span>${tHtml("刷额度")}</span></button>
+        <button id="mobile-refresh-quotas-btn" class="mobile-toprow-btn icon-only ${mobileQuotaSyncing ? "spinning" : ""}" type="button" title="${tHtml("刷新全部账号额度")}" aria-label="${tHtml("刷新全部账号额度")}">${ICON_REFRESH}</button>
         <div class="mobile-im-title">${mobileQuotaSyncing ? `<span class="mobile-refresh-spinner"></span>${tHtml("正在刷新…")}` : tHtml("消息")}</div>
         <div class="mobile-im-header-actions">
           <button id="mobile-quick-menu-btn" class="ghost-icon-btn mobile-plus-btn" type="button" title="${tHtml("快捷菜单")}" aria-label="${tHtml("快捷菜单")}">${ICON_PLUS}</button>
@@ -8612,25 +8614,26 @@ function renderDirectChatShell(state: ManagerSnapshot, cfg: DirectShellConfig): 
       `
       : `
       <div class="group-chat-header cue-direct-header wx-mob-chat-header">
-        <div class="cue-direct-identity wx-mob-direct-ident">
-          ${isMobile && cfg.isModal ? `<button id="modal-cancel-btn" class="ghost-icon-btn mobile-chat-back-btn" type="button" aria-label="${tHtml("返回")}">←</button>` : ""}
-          ${cfg.presenceDotHtml ?? ""}
-          <div class="cue-direct-title-col">
-            <div class="cue-direct-title-row">
-              <span class="cue-direct-name">${escapeHtml(cfg.displayName)}</span>
-              ${cfg.modeSegHtml ?? cfg.badgeHtml}
-            </div>
-            ${cfg.quotaPillHtml ? `<div class="cue-direct-sub">${cfg.quotaPillHtml}</div>` : cfg.subHtml ? `<div class="cue-direct-sub">${cfg.subHtml}</div>` : ""}
-          </div>
-        </div>
-        <div class="group-header-actions cue-direct-actions wx-mob-hdr-ops">
-          <button id="direct-search-toggle-btn" class="wx-hdr-btn icon-only ${directSearchOpen ? "active" : ""}" type="button" title="${tHtml("搜索当前对话")}">${ICON_SEARCH}</button>
-          ${hasTopics ? `<div class="direct-topics-wrap"><button id="direct-topics-toggle-btn" class="wx-hdr-btn ${directTopicsOpen ? "active" : ""}" type="button" title="${tHtml("历史话题")}">${tHtml("话题({0})", archivedTopics.length)}</button>${topicsPopoverHtml}</div>` : ""}
-          <button id="cue-direct-new-topic-btn" class="wx-hdr-btn" type="button" ${!canNewTopic || cueStageBusy ? "disabled" : ""}>${tHtml("新对话")}</button>
-          ${cfg.extraHeaderActionsHtml}
+        ${isMobile && cfg.isModal ? `<button id="modal-cancel-btn" class="ghost-icon-btn mobile-chat-back-btn" type="button" aria-label="${tHtml("返回")}">←</button>` : ""}
+        ${cfg.isModal && !isMobile ? `<button id="modal-cancel-btn" class="ghost-icon-btn" type="button" aria-label="${tHtml("关闭")}">✕</button>` : ""}
+        ${cfg.presenceDotHtml ?? ""}
+        <span class="cue-direct-name">${escapeHtml(cfg.displayName)}</span>
+        ${(cfg.modeSegHtml ?? "").includes("wx-mode-seg")
+          ? `<span class="wx-stage-mode-pill proto">${tHtml("⚡ 协议")}</span>`
+          : (cfg.modeSegHtml ?? cfg.badgeHtml ?? "")}
+        <button id="direct-hdr-menu-btn" class="wx-hdr-btn icon-only" type="button" title="${tHtml("更多")}" aria-label="${tHtml("更多")}">${ICON_MORE_DOTS}</button>
+        ${directHdrMenuOpen ? `
+        <div id="direct-hdr-menu-backdrop" class="direct-hdr-menu-backdrop"></div>
+        <div class="direct-hdr-menu" role="menu">
+          <button id="direct-search-toggle-btn" class="direct-hdr-menu-item ${directSearchOpen ? "active" : ""}" type="button">${ICON_SEARCH}<span>${tHtml("搜索当前对话")}</span></button>
+          <button id="cue-direct-new-topic-btn" class="direct-hdr-menu-item" type="button" ${!canNewTopic || cueStageBusy ? "disabled" : ""}><span>${tHtml("新对话")}</span></button>
+          <button id="cue-refresh-status-btn" class="direct-hdr-menu-item" type="button" title="${tHtml("刷新额度与连接状态")}" ${cueStageBusy ? "disabled" : ""}>${ICON_REFRESH}<span>${tHtml("刷新")}</span></button>
+          ${(cfg.modeSegHtml ?? "").includes("wx-mode-seg") ? `<button id="direct-switch-webview-btn" class="direct-hdr-menu-item" type="button" ${cueStageBusy ? "disabled" : ""}><span>${tHtml("切换为网页模式")}</span></button>` : ""}
+          ${cfg.providerId === "cue" ? `
+          <button id="cue-browser-login-btn" class="direct-hdr-menu-item" type="button" ${cueStageBusy ? "disabled" : ""}><span>${tHtml("重授")}</span></button>
+          <button id="cue-toggle-paste-btn" class="direct-hdr-menu-item" type="button"><span>Token</span></button>` : ""}
           ${cfg.logoutBtnHtml ?? ""}
-          ${cfg.isModal && !isMobile ? `<button id="modal-cancel-btn" class="ghost-icon-btn" type="button" aria-label="${tHtml("关闭")}">✕</button>` : ""}
-        </div>
+        </div>` : ""}
       </div>
       ${cfg.limitBannerHtml ?? ""}
       `;
@@ -8638,7 +8641,6 @@ function renderDirectChatShell(state: ManagerSnapshot, cfg: DirectShellConfig): 
   return `
     <${wrapTag} class="${wrapClass}" data-direct-provider="${escapeHtml(cfg.providerId)}" data-cue-uuid="${escapeHtml(cfg.uuid)}">
       ${headerHtml}
-      ${cfg.cueAgentBarHtml ?? ""}
       ${
         directSearchOpen
           ? `<div class="chat-search-bar">
@@ -8651,6 +8653,7 @@ function renderDirectChatShell(state: ManagerSnapshot, cfg: DirectShellConfig): 
       ${cfg.drawerHtml ?? ""}
       ${cueStageError ? `<div class="update-error-box cue-direct-err" role="alert">${escapeHtml(tBackend(cueStageError))}</div>` : ""}
       <div class="group-messages" data-chat-scroll-key="direct:${escapeHtml(cfg.providerId)}:${escapeHtml(cfg.uuid)}">${msgsHtml}</div>
+      ${cfg.cueAgentBarHtml ?? ""}
       <div class="group-composer cue-direct-composer">
         ${attachRowHtml}
         <input id="direct-file-input" type="file"${fileAcceptAttr} multiple hidden />
@@ -8775,26 +8778,10 @@ function renderNativeDirectStageCard(
     const headerAvatar = headerAvatarUrl
       ? `<img src="${escapeHtml(headerAvatarUrl)}" alt="" class="cue-direct-avatar" />`
       : `<div class="cue-direct-logo">${renderProviderLogo(provider)}</div>`;
-    const cueQuotaLabel = acc.quotaDetail
-      ? [
-          tBackend(acc.quotaDetail.planLabel),
-          tBackend(acc.quotaDetail.planSubtext || acc.quotaDetail.planValue),
-          acc.quotaDetail.extraValue ? t("额外 {0}", tBackend(acc.quotaDetail.extraValue)) : "",
-        ]
-          .filter(Boolean)
-          .join(" · ")
-      : acc.quotaText && acc.quotaText !== "协议已连接"
-        ? tBackend(acc.quotaText)
-        : "";
-    const cueQuotaTitle = acc.quotaDetail?.extraSubtext
-      ? tBackend(acc.quotaDetail.extraSubtext)
-      : cueQuotaLabel;
+    // 额度/积分行已按设计从聊天界面删除（Muse 免费版、 Cue 每日积分均不显示）。
     const subHtml = [
       cookieInfo
         ? `<span class="cue-sub-pill ${cookieInfo.tone}" title="${escapeHtml(cookieInfo.detailText)}">${escapeHtml(cookieInfo.shortText)}</span>`
-        : "",
-      cueQuotaLabel
-        ? `<span class="cue-sub-pill" title="${escapeHtml(cueQuotaTitle)}">${escapeHtml(cueQuotaLabel)}</span>`
         : "",
       effectiveProxy ? `<span>${tHtml("代理：{0}", escapeHtml(effectiveProxy))}</span>` : "",
     ]
@@ -8827,12 +8814,8 @@ function renderNativeDirectStageCard(
           <button id="direct-switch-webview-btn" class="wx-mode-opt" type="button" title="${tHtml("切换为网页隔离模式")}" ${cueStageBusy ? "disabled" : ""}>${tHtml("网页")}</button>
         </div>
       `;
-    const quotaPillHtml =
-      presence.state === "limited"
-        ? `<span class="wx-stage-quota-pill critical">${tHtml("已限额{0}", presence.resetText ? ` · ${escapeHtml(presence.resetText)}` : "")}</span>`
-        : cueQuotaLabel
-          ? `<span class="wx-stage-quota-pill ${presence.state === "low" ? "low" : ""}" title="${escapeHtml(cueQuotaTitle)}">${escapeHtml(cueQuotaLabel)}</span>`
-          : "";
+    // 额度 pill 已按设计从聊天界面删除（见上）。
+    const quotaPillHtml = "";
     const limitBannerHtml =
       presence.state === "limited"
         ? `
@@ -10359,7 +10342,7 @@ function renderGroupRightStage(state: ManagerSnapshot): string {
   `;
 
   return `
-    <main class="group-chat-stage">
+    <main class="group-chat-stage${shouldAnimateGroupStage && isMobilePlatform(state.platform) ? " animate-in" : ""}">
       ${isMobile ? mobileHeaderHtml : desktopHeaderHtml}
       ${
         groupSearchOpen
@@ -10659,6 +10642,7 @@ function render(): void {
 
   bindEvents(snapshot, provider);
   mobileTabJustSwitched = false;
+  shouldAnimateGroupStage = false;
   hydrateCachedMediaElements();
   if (accountInputSelection) {
     const input = document.getElementById(accountInputSelection.id) as
@@ -10856,6 +10840,124 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
   document.querySelector("#mobile-quick-backdrop")?.addEventListener("click", () => {
     mobileQuickMenuOpen = false;
     rerenderPreservingScroll();
+  });
+
+  document.querySelector("#direct-hdr-menu-btn")?.addEventListener("click", (ev) => {
+    ev.stopPropagation();
+    directHdrMenuOpen = !directHdrMenuOpen;
+    rerenderPreservingScroll();
+  });
+
+  document.querySelector("#direct-hdr-menu-backdrop")?.addEventListener("click", () => {
+    directHdrMenuOpen = false;
+    rerenderPreservingScroll();
+  });
+
+  // 左缘右滑返回：从屏幕左缘（24px 内）起手、横向滑动超过 60px 且横向主导时返回。
+  // 拖动过程跟手滑动，松手后按阈值决定滑出关闭还是回弹。
+  const bindEdgeSwipeBack = (el: HTMLElement | null, onBack: () => void): void => {
+    if (!el || !isMobilePlatform(state.platform)) return;
+    let tracking = false;
+    let decided = false;
+    let startX = 0;
+    let startY = 0;
+    let dx = 0;
+    const clearDrag = () => {
+      el.style.transition = "";
+      el.style.transform = "";
+    };
+    el.addEventListener("touchstart", (ev) => {
+      const t = ev.touches[0];
+      if (!t || t.clientX > 24) return;
+      const target = ev.target as HTMLElement | null;
+      if (target && target.closest("input, textarea, [contenteditable]")) return;
+      tracking = true;
+      decided = false;
+      startX = t.clientX;
+      startY = t.clientY;
+      dx = 0;
+    }, { passive: true });
+    el.addEventListener("touchmove", (ev) => {
+      if (!tracking) return;
+      const t = ev.touches[0];
+      if (!t) return;
+      const mx = t.clientX - startX;
+      const my = t.clientY - startY;
+      if (!decided) {
+        if (Math.abs(my) > 10 && Math.abs(my) > Math.abs(mx)) {
+          tracking = false;
+          return;
+        }
+        if (Math.abs(mx) < 10) return;
+        decided = true;
+        el.style.transition = "none";
+      }
+      if (mx <= 0) {
+        dx = 0;
+        el.style.transform = "";
+        return;
+      }
+      dx = mx;
+      el.style.transform = `translateX(${dx}px)`;
+      if (ev.cancelable) ev.preventDefault();
+    }, { passive: false });
+    const finishSwipe = () => {
+      if (!tracking) return;
+      tracking = false;
+      if (decided && dx > 60) {
+        el.style.transition = "transform .25s ease-in";
+        el.style.transform = "translateX(100%)";
+        window.setTimeout(() => {
+          onBack();
+        }, 250);
+      } else {
+        el.style.transition = "transform .2s ease-out";
+        el.style.transform = "";
+        window.setTimeout(clearDrag, 200);
+      }
+      dx = 0;
+    };
+    el.addEventListener("touchend", finishSwipe);
+    el.addEventListener("touchcancel", () => {
+      tracking = false;
+      dx = 0;
+      clearDrag();
+    });
+  };
+
+  // 协议 modal 退出（带滑出动画）：返回按钮用 class 动画；侧滑已用行内位移滑出，传 true 跳过 class 动画，避免跳回。
+  const closeCueAuthModalAnimated = async (alreadySlidOut = false): Promise<void> => {
+    if (modal.kind !== "cue-auth") {
+      await setModal({ kind: "none" });
+      return;
+    }
+    const overlay = document.querySelector(".inline-modal.direct-fullscreen-overlay");
+    if (!alreadySlidOut && overlay && isMobilePlatform(state.platform)) {
+      overlay.classList.remove("animate-in");
+      overlay.classList.add("animate-out");
+      await new Promise((r) => window.setTimeout(r, 280));
+    }
+    await setModal({ kind: "none" });
+  };
+
+  // 群聊退出：返回按钮用 class 动画，侧滑用行内跟手动效，两者视觉一致。
+  const exitGroupStage = (): void => {
+    mobileGroupToolsOpen = false;
+    mobileGroupListOpen = true;
+    render();
+  };
+
+  // 协议 modal：左缘右滑返回（与返回按钮同一滑出动画）。
+  bindEdgeSwipeBack(
+    document.querySelector<HTMLElement>(".inline-modal.direct-fullscreen-overlay"),
+    () => {
+      void closeCueAuthModalAnimated(true);
+    }
+  );
+
+  // 群聊：左缘右滑返回（与返回按钮同一滑出动画）。
+  bindEdgeSwipeBack(document.querySelector<HTMLElement>(".group-chat-stage"), () => {
+    exitGroupStage();
   });
 
   document.querySelectorAll<HTMLElement>("[data-quick-add-provider]").forEach((btn) => {
@@ -11328,10 +11430,13 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
     await callCommand("select_group_chat", { groupId: targetId });
   });
 
-  document.querySelector("#mobile-group-back-btn")?.addEventListener("click", () => {
-    mobileGroupToolsOpen = false;
-    mobileGroupListOpen = true;
-    render();
+  document.querySelector("#mobile-group-back-btn")?.addEventListener("click", async () => {
+    const stage = document.querySelector(".group-chat-stage");
+    if (stage && isMobilePlatform(state.platform)) {
+      stage.classList.add("animate-out");
+      await new Promise((r) => window.setTimeout(r, 250));
+    }
+    exitGroupStage();
   });
 
   document.querySelector("#mobile-group-tools-toggle-btn")?.addEventListener("click", () => {
@@ -11411,6 +11516,7 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
       if (isMobilePlatform(state.platform)) {
         viewMode = "groups";
         mobileQuickMenuOpen = false;
+        shouldAnimateGroupStage = true;
       }
       mobileGroupListOpen = false;
       if (gid === state.activeGroupId) {
@@ -14217,6 +14323,7 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
     };
 
     document.querySelector("#direct-search-toggle-btn")?.addEventListener("click", () => {
+      directHdrMenuOpen = false;
       directSearchOpen = !directSearchOpen;
       if (!directSearchOpen) {
         directSearchQuery = "";
@@ -14395,6 +14502,7 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
     });
 
     document.querySelector("#cue-browser-login-btn")?.addEventListener("click", () => {
+      directHdrMenuOpen = false;
       void runCueStageAction(async () => {
         snapshot = await invoke<ManagerSnapshot>("start_cue_browser_login", {
           uuid: activeCueUuid,
@@ -14437,12 +14545,14 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
     });
 
     document.querySelector("#cue-toggle-paste-btn")?.addEventListener("click", () => {
+      directHdrMenuOpen = false;
       cueShowTokenPaste = !cueShowTokenPaste;
       cueStageError = "";
       rerenderPreservingScroll();
     });
 
     document.querySelector("#cue-refresh-status-btn")?.addEventListener("click", () => {
+      directHdrMenuOpen = false;
       void runCueStageAction(async () => {
         if (activeDirectPid === "cue") {
           snapshot = await invoke<ManagerSnapshot>("refresh_cue_account_status", {
@@ -14471,6 +14581,7 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
     };
 
     document.querySelector("#direct-switch-webview-btn")?.addEventListener("click", () => {
+      directHdrMenuOpen = false;
       void switchBackToWebView();
     });
     document.querySelectorAll<HTMLButtonElement>(".direct-switch-webview-btn").forEach((btn) => {
@@ -14554,6 +14665,7 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
     });
 
     document.querySelector("#cue-logout-btn")?.addEventListener("click", () => {
+      directHdrMenuOpen = false;
       void runCueStageAction(async () => {
         snapshot = await invoke<ManagerSnapshot>("logout_cue_account", {
           uuid: activeCueUuid,
@@ -14643,6 +14755,7 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
     });
 
     document.querySelector("#xiaodou-logout-btn")?.addEventListener("click", () => {
+      directHdrMenuOpen = false;
       void runCueStageAction(async () => {
         clearXiaodouAuthDrafts();
         snapshot = await invoke<ManagerSnapshot>("logout_xiaodou_account", {
@@ -14772,6 +14885,7 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
     });
 
     document.querySelector("#dot-logout-btn")?.addEventListener("click", () => {
+      directHdrMenuOpen = false;
       void runCueStageAction(async () => {
         dotCallbackDraft = "";
         dotShowManualPaste = false;
@@ -14917,6 +15031,7 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
       });
     });
     document.querySelector("#cue-direct-new-topic-btn")?.addEventListener("click", () => {
+      directHdrMenuOpen = false;
       directTopicsOpen = false;
       void runCueStageAction(async () => {
         snapshot = await invoke<ManagerSnapshot>("clear_direct_chat", {
@@ -16487,6 +16602,10 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
         modal.kind === "settings") &&
       modal.saving
     ) {
+      return;
+    }
+    if (modal.kind === "cue-auth" && isMobilePlatform(snapshot?.platform)) {
+      await closeCueAuthModalAnimated();
       return;
     }
     await setModal({ kind: "none" });
