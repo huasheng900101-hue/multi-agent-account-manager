@@ -473,6 +473,9 @@ final class AccountWebViewController: UIViewController, WKNavigationDelegate, WK
     headerView.translatesAutoresizingMaskIntoConstraints = false
     view.addSubview(headerView)
     headerView.layer.zPosition = 999
+    let edge = UIScreenEdgePanGestureRecognizer(target: self, action: #selector(handleEdgeSwipe(_:)))
+    edge.edges = .left
+    view.addGestureRecognizer(edge)
 
     let separator = UIView()
     separator.backgroundColor = .separator
@@ -721,6 +724,10 @@ final class AccountWebViewController: UIViewController, WKNavigationDelegate, WK
     if presentingViewController != nil {
       dismiss(animated: true)
     }
+  }
+
+  @objc private func handleEdgeSwipe(_ g: UIScreenEdgePanGestureRecognizer) {
+    if g.state == .ended && g.translation(in: view).x > 60 { handleBackTapped() }
   }
 
   @objc private func handleBackTapped() {
