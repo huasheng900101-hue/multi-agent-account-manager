@@ -10330,6 +10330,7 @@ function renderGroupRightStage(state: ManagerSnapshot): string {
                 `
                 : `
                   
+                  <button id="group-new-topic-btn" class="btn" type="button">${tHtml("新话题")}</button>
                   <button id="group-edit-members-btn" class="btn" type="button">${tHtml("编辑成员")}</button>
                   <button id="group-export-md-btn" class="btn" type="button" ${activeGroup.messages.length === 0 ? "disabled" : ""}>${tHtml("导出")}</button>
                   <button id="group-clear-msgs-btn" class="btn" type="button" ${activeGroup.messages.length === 0 ? "disabled" : ""}>${tHtml("清空")}</button>
