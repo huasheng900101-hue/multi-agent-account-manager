@@ -1513,6 +1513,7 @@ let viewMode: "provider" | "groups" = "provider";
 let mobileGroupListOpen = false;
 type MobileTab = "messages" | "contacts" | "me";
 let mobileTab: MobileTab = "messages";
+let mobileTabJustSwitched = false;
 let mobileQuickMenuOpen = false;
 let mobileQuotaSyncing = false;
 let mobileContactQuery = "";
@@ -10619,7 +10620,7 @@ function render(): void {
             : renderMobileContactsTab(snapshot);
       root.innerHTML = `
         <div class="mobile-shell mobile-im-shell wx-mobile">
-          <div class="mobile-im-body">${mobileBodyHtml}</div>
+          <div class="mobile-im-body${mobileTabJustSwitched ? " mob-tab-enter" : ""}">${mobileBodyHtml}</div>
           <nav class="mobile-bottom-nav" aria-label="${tHtml("主导航")}">
             <button class="mobile-nav-item ${mobileTab === "messages" ? "active" : ""}" data-mobile-tab="messages" type="button">
               <span class="mobile-nav-icon">${ICON_CHAT_BUBBLE}${unreadTotal > 0 ? renderUnreadBadgeHtml(unreadTotal, "wx-unread-badge mobile-nav-badge") : anyGroupNeedsAuth ? `<span class="warn-dot" aria-hidden="true"></span>` : ""}</span>
@@ -10657,6 +10658,7 @@ function render(): void {
   }
 
   bindEvents(snapshot, provider);
+  mobileTabJustSwitched = false;
   hydrateCachedMediaElements();
   if (accountInputSelection) {
     const input = document.getElementById(accountInputSelection.id) as
@@ -10823,6 +10825,7 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
       const next = btn.dataset.mobileTab as MobileTab | undefined;
       if (!next || mobileTab === next) return;
       mobileTab = next;
+      mobileTabJustSwitched = true;
       mobileQuickMenuOpen = false;
       mobileGroupToolsOpen = false;
       mobileGroupListOpen = true;

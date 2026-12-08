@@ -557,13 +557,14 @@ final class AccountWebViewController: UIViewController, WKNavigationDelegate, WK
       titleLabel.topAnchor.constraint(equalTo: titlePill.topAnchor, constant: 4),
       titleLabel.bottomAnchor.constraint(equalTo: titlePill.bottomAnchor, constant: -4),
 
-      // 网页内容顶到屏幕顶，三个玻璃按钮浮在内容上面
-      contentContainer.topAnchor.constraint(equalTo: view.topAnchor),
+      // 网页内容从顶栏下方开始：Muse 网页自己的顶栏（汉堡/头像）落在安全区下方，
+      // 不再顶到状态栏，也不会被返回/标题/刷新三个玻璃按钮盖住。
+      contentContainer.topAnchor.constraint(equalTo: headerView.bottomAnchor),
       contentContainer.leadingAnchor.constraint(equalTo: view.leadingAnchor),
       contentContainer.trailingAnchor.constraint(equalTo: view.trailingAnchor),
       contentContainer.bottomAnchor.constraint(equalTo: view.bottomAnchor),
 
-      popupContainer.topAnchor.constraint(equalTo: view.topAnchor),
+      popupContainer.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
       popupContainer.leadingAnchor.constraint(equalTo: view.leadingAnchor),
       popupContainer.trailingAnchor.constraint(equalTo: view.trailingAnchor),
       popupContainer.bottomAnchor.constraint(equalTo: view.bottomAnchor),
