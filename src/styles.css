@@ -11349,7 +11349,7 @@ html,body,#app{overflow-x:hidden !important;max-width:100vw}
 .qq-head-manage-btn{border-radius:999px !important;background:var(--glass-bg-strong) !important;backdrop-filter:blur(16px) saturate(1.7);-webkit-backdrop-filter:blur(16px) saturate(1.7);border:1px solid var(--glass-border) !important;box-shadow:var(--glass-shadow-sm);padding:4px 12px !important}
 
 /* ---- 底栏：斑马式玻璃胶囊悬浮底栏 ---- */
-.mobile-bottom-nav{position:fixed !important;left:18% !important;right:18% !important;bottom:2px !important;height:64px !important;padding:6px 10px !important;border-radius:32px !important;background:var(--glass-bg) !important;backdrop-filter:blur(12px) saturate(2) brightness(1.06);-webkit-backdrop-filter:blur(12px) saturate(2) brightness(1.06);border:1px solid var(--glass-border) !important;box-shadow:var(--glass-shadow) !important;z-index:50}
+.mobile-bottom-nav{position:fixed !important;left:18% !important;right:18% !important;bottom:calc(2px + env(safe-area-inset-bottom,0px)) !important;height:64px !important;padding:6px 10px !important;border-radius:32px !important;background:var(--glass-bg) !important;backdrop-filter:blur(12px) saturate(2) brightness(1.06);-webkit-backdrop-filter:blur(12px) saturate(2) brightness(1.06);border:1px solid var(--glass-border) !important;box-shadow:var(--glass-shadow) !important;z-index:50}
 .mobile-nav-item{padding:2px 0 !important;transition:color .2s ease,transform .16s ease}
 .mobile-nav-item .mobile-nav-icon{transition:transform .2s ease}
 .mobile-nav-item.active{color:var(--primary) !important;background:rgba(242,153,26,.16) !important;border-radius:999px !important;padding:4px 14px !important}
@@ -11601,7 +11601,7 @@ button:active{transform:scale(.96)}
 }
 .mobile-shell .group-chat-stage .group-composer{
   position:absolute !important;
-  bottom:2px !important;
+  bottom:calc(2px + env(safe-area-inset-bottom,0px)) !important;
   left:12px !important;right:12px !important;
   margin:0 !important;
   padding:2px 0 0 !important;
@@ -11663,7 +11663,16 @@ button:active{transform:scale(.96)}
 .mobile-shell .inline-modal.direct-fullscreen-overlay .group-composer,
 .mobile-shell .inline-modal.direct-fullscreen-overlay .cue-direct-composer,
 .mobile-shell .inline-modal.direct-fullscreen-overlay .direct-composer{
-  padding:0 12px 2px !important;
+  padding:0 12px calc(2px + env(safe-area-inset-bottom,0px)) !important;
+}
+/* ---- 群聊/直接聊天顶部灰边：stage 背景是 #f7f9fc 浅灰，状态栏那块露出来就是灰边，改纯白 ---- */
+.mobile-shell .group-chat-stage,
+.mobile-shell .direct-chat-stage{
+  background:#ffffff !important;
+}
+:root[data-theme="dark"] .mobile-shell .group-chat-stage,
+:root[data-theme="dark"] .mobile-shell .direct-chat-stage{
+  background:#0f141f !important;
 }
 /* ---- 输入框去毛玻璃，改半透明实心（四个胶囊各自独立，不连成一片） ---- */
 .group-composer .group-chat-input,.wx-mobile .group-chat-input{background:rgba(255,255,255,.88) !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important;border:1px solid var(--glass-border) !important;border-radius:999px !important;box-shadow:none !important}
