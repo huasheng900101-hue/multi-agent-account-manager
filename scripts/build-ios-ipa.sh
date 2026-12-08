@@ -71,7 +71,7 @@ text = text.replace("      PRODUCT_NAME: 叠号\n", "      PRODUCT_NAME: Account
 if "        CFBundleDisplayName:" not in text:
     text = text.replace(
         "        LSRequiresIPhoneOS: true\n",
-        "        CFBundleDisplayName: 叠号\n        LSRequiresIPhoneOS: true\n",
+        "        CFBundleDisplayName: Cuse\n        LSRequiresIPhoneOS: true\n",
         1,
     )
 if "        NSLocalNetworkUsageDescription:" not in text:
