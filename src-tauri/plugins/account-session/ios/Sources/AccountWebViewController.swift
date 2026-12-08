@@ -740,7 +740,17 @@ final class AccountWebViewController: UIViewController, WKNavigationDelegate, WK
     probeTimer = nil
     let spec = currentSpec
     AccountSessionCoordinator.shared.emitActivityClosed(spec: spec)
-    dismiss(animated: true)
+    // Slide-right "back" transition (like a navigation pop) instead of the
+    // default modal slide-down, so the back button feels animated.
+    if let window = view.window {
+      let transition = CATransition()
+      transition.duration = 0.28
+      transition.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+      transition.type = .push
+      transition.subtype = .fromLeft
+      window.layer.add(transition, forKey: kCATransition)
+    }
+    dismiss(animated: false)
   }
 
   @objc private func handleReloadTapped() {
