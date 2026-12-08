@@ -472,6 +472,7 @@ final class AccountWebViewController: UIViewController, WKNavigationDelegate, WK
     }
     headerView.translatesAutoresizingMaskIntoConstraints = false
     view.addSubview(headerView)
+    headerView.layer.zPosition = 999
 
     let separator = UIView()
     separator.backgroundColor = .separator

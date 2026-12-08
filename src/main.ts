@@ -4853,7 +4853,7 @@ async function callCommand(
     if (optimisticTarget) {
       optimisticSwitching = optimisticTarget;
       if (snapshot) {
-        snapshot = { ...snapshot, activeAccount: null };
+        snapshot = { ...snapshot, activeAccount: null, activeGroupId: null };
       }
       render();
       restoreScrollPosition();
@@ -4899,7 +4899,7 @@ async function callCommand(
   if (optimisticTarget) {
     optimisticSwitching = optimisticTarget;
     if (snapshot) {
-      snapshot = { ...snapshot, activeAccount: null };
+      snapshot = { ...snapshot, activeAccount: null, activeGroupId: null };
     }
     render();
     restoreScrollPosition();
