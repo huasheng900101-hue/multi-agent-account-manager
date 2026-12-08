@@ -11289,3 +11289,5 @@ body{background:linear-gradient(160deg,#dbeafe 0%,#ede9fe 35%,#fce7f3 70%,#fef3c
 .wx-mob-hdr-ops{flex-wrap:nowrap;overflow-x:auto;max-width:100%}
 .cue-agent-bar{margin:8px 10px 0;border-radius:20px;background:rgba(255,255,255,.5) !important;backdrop-filter:blur(20px) saturate(1.7);-webkit-backdrop-filter:blur(20px) saturate(1.7);border:1px solid rgba(255,255,255,.75);padding:6px 10px !important}
 .wx-hdr-btn,.mini-link-btn{border-radius:999px !important;background:rgba(255,255,255,.6) !important;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.8) !important}
+.group-chat-header,.wx-mob-group-header{margin:8px 10px 0;border-radius:24px;background:rgba(255,255,255,.55) !important;backdrop-filter:blur(20px) saturate(1.7);-webkit-backdrop-filter:blur(20px) saturate(1.7);border:1px solid rgba(255,255,255,.75)}
+.group-member-chips,.group-header-actions .btn{border-radius:999px !important;background:rgba(255,255,255,.6) !important;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
