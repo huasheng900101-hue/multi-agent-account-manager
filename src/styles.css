@@ -11284,14 +11284,9 @@ body.wx-col-resizing * {
   --wx-mob-bubble-ai:rgba(40,36,44,.55);
 }
 
-/* 暖底 + 两团柔光 */
-body{background:linear-gradient(180deg,#fff7e6 0%,#ffebd1 100%) fixed !important;background-attachment:fixed !important}
-body::before,body::after{content:"";position:fixed;border-radius:50%;filter:blur(40px);pointer-events:none;z-index:0}
-body::before{top:-120px;left:-120px;width:340px;height:340px;background:rgba(255,166,0,.18)}
-body::after{bottom:-140px;right:-100px;width:380px;height:380px;background:rgba(255,214,64,.20)}
+/* 纯白底（像 Muse） */
+body{background:#fff !important;background-attachment:fixed !important}
 :root[data-theme="dark"] body{background:linear-gradient(180deg,#1c1a21 0%,#29222b 100%) fixed !important}
-:root[data-theme="dark"] body::before{background:rgba(255,166,0,.10)}
-:root[data-theme="dark"] body::after{background:rgba(255,214,64,.08)}
 .mobile-shell,.mobile-im-shell,.group-chat-stage,.direct-chat-stage{position:relative;z-index:1;background:transparent !important}
 
 /* 功能性修复（保留）：禁横向滑动、底栏留白、快捷菜单层级 */
