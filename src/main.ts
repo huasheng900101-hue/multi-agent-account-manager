@@ -8179,6 +8179,7 @@ type DirectShellConfig = {
   quotaPillHtml?: string;
   limitBannerHtml?: string;
   cueAgentBarHtml?: string;
+  cueRoleMenuHtml?: string;
   extraHeaderActionsHtml: string;
   drawerHtml?: string;
   emptyTitle: string;
@@ -8590,6 +8591,7 @@ function renderDirectChatShell(state: ManagerSnapshot, cfg: DirectShellConfig): 
       `
       : "";
 
+
   const headerHtml =
     !isMobile && !cfg.isModal
       ? `
@@ -8634,6 +8636,7 @@ function renderDirectChatShell(state: ManagerSnapshot, cfg: DirectShellConfig): 
           ${cfg.providerId === "cue" ? `
           <button id="cue-browser-login-btn" class="direct-hdr-menu-item" type="button" ${cueStageBusy ? "disabled" : ""}><span>${tHtml("重授")}</span></button>
           <button id="cue-toggle-paste-btn" class="direct-hdr-menu-item" type="button"><span>Token</span></button>` : ""}
+          ${cfg.cueRoleMenuHtml ?? ""}
           ${cfg.logoutBtnHtml ?? ""}
         </div>` : ""}
       </div>
@@ -8833,74 +8836,31 @@ function renderNativeDirectStageCard(
       acc.activeCueAgentUid && cueAgents.some((p) => p.agentUid === acc.activeCueAgentUid)
         ? acc.activeCueAgentUid
         : cueAgents[0]?.agentUid ?? "";
-    const cueAgentBarHtml = isCue
+    const cueRoleMenuHtml = isCue
       ? `
-        <div class="cue-agent-bar">
-          <div class="cue-agent-pills">
-            <span class="cue-agent-bar-label">${tHtml("角色")}</span>
-            ${
-              cueAgents.length === 0
-                ? `<span class="cue-agent-empty">${tHtml("未拉取 Agent，点右侧同步或直接发送自动创建")}</span>`
-                : cueAgents
-                    .map((ag) => {
-                      const active = ag.agentUid === activeCueUid;
-                      const kindTag = ag.isCustom ? t("自定义") : ag.isManus ? "Manus" : "Agent";
-                      return `
-                        <div class="cue-agent-pill-wrap ${active ? "active" : ""}">
-                          <button class="cue-agent-pill-btn ${active ? "active" : ""}" data-select-cue-agent="${escapeHtml(ag.agentUid)}" type="button" title="${escapeHtml(ag.rolePrompt || ag.description || ag.name)}" ${cueStageBusy ? "disabled" : ""}>
-                            <span class="cue-agent-tag">${escapeHtml(kindTag)}</span>
-                            <span>${escapeHtml(ag.name)}</span>
-                          </button>
-                          ${
-                            ag.isCustom
-                              ? `<button class="cue-agent-del-btn" data-delete-cue-role="${escapeHtml(ag.agentUid)}" type="button" title="${tHtml("删除自定义角色")}" ${cueStageBusy ? "disabled" : ""}>×</button>`
-                              : ""
-                          }
-                        </div>
-                      `;
-                    })
-                    .join("")
-            }
-          </div>
-          <div class="cue-agent-bar-ops">
-            <button id="cue-sync-agents-btn" class="mini-link-btn" type="button" ${cueStageBusy ? "disabled" : ""}>${tHtml("同步 Agent")}</button>
-            <button id="cue-toggle-role-form-btn" class="mini-link-btn" type="button" ${cueStageBusy ? "disabled" : ""}>${cueRoleComposerOpen ? t("收起") : t("+ 角色")}</button>
-          </div>
-        </div>
-        ${
-          cueRoleComposerOpen
-            ? `
-              <div class="cue-role-composer">
-                <div class="cue-role-composer-row">
-                  <input id="cue-role-name-input" class="modal-input" maxlength="48" placeholder="${tHtml("角色名称（如：产品经理 / 审计员）")}" value="${escapeHtml(cueRoleNameDraft)}" ${cueStageBusy ? "disabled" : ""} />
-                  ${
-                    cueAgents.filter((a) => !a.isCustom).length > 0
-                      ? `
-                        <select id="cue-role-session-select" class="modal-input modal-select" ${cueStageBusy ? "disabled" : ""}>
-                          <option value="">${tHtml("复用当前 Agent 会话")}</option>
-                          ${cueAgents
-                            .filter((a) => !a.isCustom)
-                            .map(
-                              (a) =>
-                                `<option value="${escapeHtml(a.sessionUid)}" ${cueRoleSessionDraft === a.sessionUid ? "selected" : ""}>${tHtml("绑定 Agent：{0}", escapeHtml(a.name))}</option>`
-                            )
-                            .join("")}
-                        </select>
-                      `
-                      : ""
-                  }
-                </div>
-                <textarea id="cue-role-prompt-input" class="modal-textarea" rows="2" maxlength="2000" placeholder="${tHtml("角色设定指令（选填，例如：请始终站在严谨代码审计角度指出边界隐患与性能瓶颈）")}" ${cueStageBusy ? "disabled" : ""}>${escapeHtml(cueRolePromptDraft)}</textarea>
-                <div class="cue-role-composer-actions">
-                  <button id="cue-role-cancel-btn" class="mini-btn" type="button">${tHtml("取消")}</button>
-                  <button id="cue-role-save-btn" class="btn mini-test-btn primary" type="button" ${cueStageBusy ? "disabled" : ""}>${tHtml("创建并切换")}</button>
-                </div>
-              </div>
-            `
-            : ""
-        }
-      `
+      <div class="direct-hdr-menu-sep"></div>
+      <div class="direct-hdr-menu-label">${tHtml("角色")}</div>
+      ${
+        cueAgents.length === 0
+          ? `<div class="direct-hdr-menu-empty">${tHtml("未拉取 Agent，点同步或直接发送自动创建")}</div>`
+          : cueAgents
+              .map((ag) => {
+                const active = ag.agentUid === activeCueUid;
+                const kindTag = ag.isCustom ? t("自定义") : ag.isManus ? "Manus" : "Agent";
+                return `
+                  <button class="direct-hdr-menu-item ${active ? "active" : ""}" data-select-cue-agent="${escapeHtml(ag.agentUid)}" type="button" title="${escapeHtml(ag.rolePrompt || ag.description || ag.name)}" ${cueStageBusy ? "disabled" : ""}>
+                    <span class="cue-agent-tag">${escapeHtml(kindTag)}</span>
+                    <span>${escapeHtml(ag.name)}</span>
+                    ${active ? `<span class="direct-hdr-menu-check">✓</span>` : ""}
+                  </button>`;
+              })
+              .join("")
+      }
+      <button id="cue-sync-agents-btn" class="direct-hdr-menu-item" type="button" ${cueStageBusy ? "disabled" : ""}><span>${tHtml("同步 Agent")}</span></button>
+      <button id="cue-toggle-role-form-btn" class="direct-hdr-menu-item" type="button" ${cueStageBusy ? "disabled" : ""}><span>${cueRoleComposerOpen ? t("收起") : t("+ 角色")}</span></button>
+    `
       : "";
+    const cueAgentBarHtml = "";
 
     return renderDirectChatShell(state, {
       providerId: acc.providerId,
@@ -8914,6 +8874,7 @@ function renderNativeDirectStageCard(
       quotaPillHtml,
       limitBannerHtml,
       cueAgentBarHtml,
+      cueRoleMenuHtml,
       extraHeaderActionsHtml: extraActions,
       drawerHtml:
         isCue && cueShowTokenPaste
