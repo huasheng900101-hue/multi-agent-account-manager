@@ -11596,6 +11596,32 @@ button:active{transform:scale(.96)}
   padding-bottom:calc(env(safe-area-inset-bottom,0px) + 76px) !important;
 }
 
+/* ---- 悬浮胶囊去毛玻璃防闪：滑动时 backdrop-filter 会闪，改实色半透明 ---- */
+.mobile-shell .inline-modal.direct-fullscreen-overlay .wx-float-btn,
+.mobile-shell .inline-modal.direct-fullscreen-overlay .wx-float-title,
+.mobile-shell .inline-modal.direct-fullscreen-overlay .direct-attach-btn,
+.mobile-shell .inline-modal.direct-fullscreen-overlay .group-send-btn,
+.mobile-shell .group-chat-stage .wx-float-btn,
+.mobile-shell .group-chat-stage .wx-float-title,
+.mobile-shell .group-chat-stage .group-send-btn,
+.mobile-shell .inline-modal.direct-fullscreen-overlay .direct-hdr-menu,
+.mobile-shell .group-chat-stage .direct-hdr-menu{
+  backdrop-filter:none !important;
+  -webkit-backdrop-filter:none !important;
+  background:rgba(255,255,255,.88) !important;
+}
+:root[data-theme="dark"] .mobile-shell .inline-modal.direct-fullscreen-overlay .wx-float-btn,
+:root[data-theme="dark"] .mobile-shell .inline-modal.direct-fullscreen-overlay .wx-float-title,
+:root[data-theme="dark"] .mobile-shell .inline-modal.direct-fullscreen-overlay .direct-attach-btn,
+:root[data-theme="dark"] .mobile-shell .inline-modal.direct-fullscreen-overlay .group-send-btn,
+:root[data-theme="dark"] .mobile-shell .group-chat-stage .wx-float-btn,
+:root[data-theme="dark"] .mobile-shell .group-chat-stage .wx-float-title,
+:root[data-theme="dark"] .mobile-shell .group-chat-stage .group-send-btn,
+:root[data-theme="dark"] .mobile-shell .inline-modal.direct-fullscreen-overlay .direct-hdr-menu,
+:root[data-theme="dark"] .mobile-shell .group-chat-stage .direct-hdr-menu{
+  background:rgba(38,38,42,.88) !important;
+}
+
 /* ---- 按钮 / 输入框 / 弹窗 ---- */
 .btn,.wx-pill-btn,.wx-toolbar-chip,.wx-hdr-btn,.mini-btn{border-radius:999px !important}
 .btn.primary{background:var(--primary) !important;border-color:transparent !important}
