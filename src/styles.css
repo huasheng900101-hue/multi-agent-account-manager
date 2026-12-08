@@ -11518,6 +11518,22 @@ button:active{transform:scale(.96)}
 .mobile-shell .inline-modal.direct-fullscreen-overlay .group-input-row{
   gap:8px !important;
   background:transparent !important;
+  align-items:center !important;
+}
+.mobile-shell .inline-modal.direct-fullscreen-overlay .group-chat-input{
+  min-height:44px !important;height:44px !important;box-sizing:border-box !important;
+}
+.mobile-shell .inline-modal.direct-fullscreen-overlay .group-send-btn{
+  height:44px !important;min-height:44px !important;box-sizing:border-box !important;
+}
+.mobile-shell .group-chat-stage .group-input-row{
+  align-items:center !important;
+}
+.mobile-shell .group-chat-stage .group-chat-input{
+  min-height:44px !important;height:44px !important;box-sizing:border-box !important;
+}
+.mobile-shell .group-chat-stage .group-send-btn{
+  height:44px !important;min-height:44px !important;box-sizing:border-box !important;
 }
 .mobile-shell .inline-modal.direct-fullscreen-overlay .direct-attach-btn{
   width:44px !important;height:44px !important;min-width:44px !important;flex:none !important;
@@ -11620,11 +11636,31 @@ button:active{transform:scale(.96)}
 /* ---- 发送按钮恢复橙色 ---- */
 .mobile-shell .inline-modal.direct-fullscreen-overlay .group-send-btn,
 .mobile-shell .group-chat-stage .group-send-btn{
-  background:var(--wx-mob-accent) !important;
-  border-color:var(--wx-mob-accent) !important;
+  background:#F2991A !important;
+  border-color:#F2991A !important;
   color:#ffffff !important;
   backdrop-filter:none !important;
   -webkit-backdrop-filter:none !important;
+}
+/* ---- 聊天输入框外层容器彻底透明：去掉 11440 那条玻璃盒子（连成片的毛玻璃就是它） ---- */
+.mobile-shell .inline-modal.direct-fullscreen-overlay .group-composer,
+.mobile-shell .inline-modal.direct-fullscreen-overlay .cue-direct-composer,
+.mobile-shell .inline-modal.direct-fullscreen-overlay .direct-composer,
+.mobile-shell .group-chat-stage .group-composer,
+.mobile-shell .group-chat-stage .cue-direct-composer,
+.mobile-shell .group-chat-stage .direct-composer{
+  background:transparent !important;
+  backdrop-filter:none !important;
+  -webkit-backdrop-filter:none !important;
+  border:none !important;
+  border-radius:0 !important;
+  box-shadow:none !important;
+  margin:0 !important;
+}
+.mobile-shell .inline-modal.direct-fullscreen-overlay .group-composer,
+.mobile-shell .inline-modal.direct-fullscreen-overlay .cue-direct-composer,
+.mobile-shell .inline-modal.direct-fullscreen-overlay .direct-composer{
+  padding:0 12px calc(8px + env(safe-area-inset-bottom,0px)) !important;
 }
 /* ---- 输入框去毛玻璃，改半透明实心（四个胶囊各自独立，不连成一片） ---- */
 .group-composer .group-chat-input,.wx-mobile .group-chat-input{background:rgba(255,255,255,.88) !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important;border:1px solid var(--glass-border) !important;border-radius:999px !important;box-shadow:none !important}
