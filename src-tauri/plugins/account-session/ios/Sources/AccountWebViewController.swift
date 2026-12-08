@@ -484,6 +484,11 @@ final class AccountWebViewController: UIViewController, WKNavigationDelegate, WK
     headerView.addSubview(backButton)
 
     titleLabel.font = .systemFont(ofSize: 15, weight: .semibold)
+    titleLabel.backgroundColor = UIColor.white.withAlphaComponent(0.55)
+    titleLabel.layer.cornerRadius = 17
+    titleLabel.layer.masksToBounds = true
+    titleLabel.layer.borderWidth = 0.5
+    titleLabel.layer.borderColor = UIColor.white.withAlphaComponent(0.7).cgColor
     titleLabel.textColor = .label
     titleLabel.textAlignment = .center
     titleLabel.lineBreakMode = .byTruncatingMiddle
@@ -529,7 +534,7 @@ final class AccountWebViewController: UIViewController, WKNavigationDelegate, WK
       headerView.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
       headerView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
       headerView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-      headerView.heightAnchor.constraint(equalToConstant: 46),
+      headerView.heightAnchor.constraint(equalToConstant: 52),
 
       separator.leadingAnchor.constraint(equalTo: headerView.leadingAnchor),
       separator.trailingAnchor.constraint(equalTo: headerView.trailingAnchor),
@@ -550,12 +555,12 @@ final class AccountWebViewController: UIViewController, WKNavigationDelegate, WK
       titleLabel.centerXAnchor.constraint(equalTo: headerView.centerXAnchor),
       titleLabel.centerYAnchor.constraint(equalTo: headerView.centerYAnchor),
 
-      contentContainer.topAnchor.constraint(equalTo: headerView.bottomAnchor),
+      contentContainer.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
       contentContainer.leadingAnchor.constraint(equalTo: view.leadingAnchor),
       contentContainer.trailingAnchor.constraint(equalTo: view.trailingAnchor),
       contentContainer.bottomAnchor.constraint(equalTo: view.bottomAnchor),
 
-      popupContainer.topAnchor.constraint(equalTo: headerView.bottomAnchor),
+      popupContainer.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
       popupContainer.leadingAnchor.constraint(equalTo: view.leadingAnchor),
       popupContainer.trailingAnchor.constraint(equalTo: view.trailingAnchor),
       popupContainer.bottomAnchor.constraint(equalTo: view.bottomAnchor),
