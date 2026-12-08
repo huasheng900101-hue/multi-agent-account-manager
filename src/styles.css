@@ -11263,7 +11263,7 @@ body.wx-col-resizing * {
 }
 .wx-mobile{
   --wx-mob-accent:#f2991a;
-  --wx-mob-bg:#fff7e6;
+  --wx-mob-bg:#ffffff;
   --wx-mob-bar:rgba(255,255,255,.55);
   --wx-mob-surface:rgba(255,255,255,.55);
   --wx-mob-search-bg:rgba(255,255,255,.55);
