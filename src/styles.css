@@ -11430,7 +11430,7 @@ button:active{transform:scale(.96)}
 .direct-user-file-pill,.group-media-file{border-radius:18px !important;background:var(--glass-bg) !important;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--glass-border) !important;padding:10px 14px !important}
 
 /* ---- 聊天页头 / 输入框：统一玻璃 ---- */
-.group-chat-header,.cue-direct-header,.wx-mob-chat-header,.wx-mob-group-header{margin:8px 16px 0;border-radius:18px !important;background:var(--glass-bg) !important;backdrop-filter:blur(20px) saturate(1.8);-webkit-backdrop-filter:blur(20px) saturate(1.8);border:1px solid var(--glass-border) !important;box-shadow:var(--glass-shadow-sm)}
+.group-chat-header,.cue-direct-header,.wx-mob-chat-header,.wx-mob-group-header{margin:8px 16px 0;border-radius:999px !important;background:var(--glass-bg) !important;backdrop-filter:blur(20px) saturate(1.8);-webkit-backdrop-filter:blur(20px) saturate(1.8);border:1px solid var(--glass-border) !important;box-shadow:var(--glass-shadow-sm)}
 .group-chat-header button,.group-chat-header .wx-hdr-btn,.wx-mob-chat-header button{border-radius:999px !important;background:var(--glass-bg-strong) !important;backdrop-filter:blur(18px) saturate(1.7);-webkit-backdrop-filter:blur(18px) saturate(1.7);border:1px solid var(--glass-border) !important;box-shadow:var(--glass-shadow-sm)}
 .cue-agent-bar{margin:8px 16px 0;border-radius:18px;background:var(--glass-bg) !important;backdrop-filter:blur(20px) saturate(1.7);-webkit-backdrop-filter:blur(20px) saturate(1.7);border:1px solid var(--glass-border);padding:6px 10px !important;font-size:9px !important}
 .cue-agent-bar *{font-size:9px !important}
