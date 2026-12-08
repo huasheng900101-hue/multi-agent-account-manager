@@ -56,6 +56,8 @@ text = re.sub(
     text,
 )
 
+if "CFBundleDevelopmentRegion" not in text:
+    text = text.replace("CFBundleShortVersionString:", 'CFBundleDevelopmentRegion: "zh-Hans"\n        CFBundleLocalizations: ["zh-Hans", "en"]\n        CFBundleShortVersionString:', 1)
 if "- sdk: Network.framework" not in text:
     anchor = "      - sdk: WebKit.framework\n"
     if anchor in text:
