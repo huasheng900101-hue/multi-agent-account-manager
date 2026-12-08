@@ -9363,7 +9363,7 @@ body,
 }
 
 .wx-mobile .mobile-quick-item {
-  color: #ffffff;
+  color: var(--text-main);
   font-size: 14px;
   padding: 10px 12px;
   border-radius: 6px;
