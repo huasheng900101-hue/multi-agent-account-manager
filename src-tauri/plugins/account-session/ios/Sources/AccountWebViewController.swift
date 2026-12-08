@@ -406,6 +406,7 @@ final class AccountWebViewController: UIViewController, WKNavigationDelegate, WK
 
   private let headerView = UIView()
   private let backButton = UIButton(type: .system)
+  private let titlePill = UIView()
   private let titleLabel = UILabel()
   private let reloadButton = UIButton(type: .system)
   private let spinner = UIActivityIndicatorView(style: .medium)
@@ -450,17 +451,15 @@ final class AccountWebViewController: UIViewController, WKNavigationDelegate, WK
     view.backgroundColor = .systemBackground
 
     headerView.backgroundColor = .clear
-    let glassBlur = UIVisualEffectView(effect: UIBlurEffect(style: .systemUltraThinMaterial))
-    glassBlur.translatesAutoresizingMaskIntoConstraints = false
-    headerView.addSubview(glassBlur)
-    NSLayoutConstraint.activate([
-      glassBlur.topAnchor.constraint(equalTo: headerView.topAnchor),
-      glassBlur.leadingAnchor.constraint(equalTo: headerView.leadingAnchor),
-      glassBlur.trailingAnchor.constraint(equalTo: headerView.trailingAnchor),
-      glassBlur.bottomAnchor.constraint(equalTo: headerView.bottomAnchor),
-    ])
+    // 液态玻璃悬浮按钮：只有三个 pill 浮在网页内容上，没有满幅白色横条。
+    // 深色用 rgba(40,36,44,0.55)，浅色用白 0.55，和斑马 app 的玻璃 token 一致。
+    let glassBackground = UIColor { traits in
+      traits.userInterfaceStyle == .dark
+        ? UIColor(red: 40 / 255, green: 36 / 255, blue: 44 / 255, alpha: 0.55)
+        : UIColor.white.withAlphaComponent(0.55)
+    }
     for btn in [backButton, reloadButton] {
-      btn.backgroundColor = UIColor.white.withAlphaComponent(0.55)
+      btn.backgroundColor = glassBackground
       btn.layer.cornerRadius = 17
       btn.layer.borderWidth = 0.5
       btn.layer.borderColor = UIColor.white.withAlphaComponent(0.7).cgColor
@@ -477,27 +476,26 @@ final class AccountWebViewController: UIViewController, WKNavigationDelegate, WK
     edge.edges = .left
     view.addGestureRecognizer(edge)
 
-    let separator = UIView()
-    separator.backgroundColor = .separator
-    separator.translatesAutoresizingMaskIntoConstraints = false
-    headerView.addSubview(separator)
-
     backButton.titleLabel?.font = .systemFont(ofSize: 15, weight: .medium)
     backButton.addTarget(self, action: #selector(handleBackTapped), for: .touchUpInside)
     backButton.translatesAutoresizingMaskIntoConstraints = false
     headerView.addSubview(backButton)
 
+    // 标题包一层玻璃 pill，左右留 14pt 内边距，文字不再贴着圆角边缘被截断
+    titlePill.backgroundColor = glassBackground
+    titlePill.layer.cornerRadius = 17
+    titlePill.layer.borderWidth = 0.5
+    titlePill.layer.borderColor = UIColor.white.withAlphaComponent(0.7).cgColor
+    titlePill.translatesAutoresizingMaskIntoConstraints = false
+    headerView.addSubview(titlePill)
+
     titleLabel.font = .systemFont(ofSize: 15, weight: .semibold)
-    titleLabel.backgroundColor = UIColor.white.withAlphaComponent(0.55)
-    titleLabel.layer.cornerRadius = 17
-    titleLabel.layer.masksToBounds = true
-    titleLabel.layer.borderWidth = 0.5
-    titleLabel.layer.borderColor = UIColor.white.withAlphaComponent(0.7).cgColor
+    titleLabel.backgroundColor = .clear
     titleLabel.textColor = .label
     titleLabel.textAlignment = .center
     titleLabel.lineBreakMode = .byTruncatingMiddle
     titleLabel.translatesAutoresizingMaskIntoConstraints = false
-    headerView.addSubview(titleLabel)
+    titlePill.addSubview(titleLabel)
 
     spinner.hidesWhenStopped = true
     spinner.translatesAutoresizingMaskIntoConstraints = false
@@ -540,11 +538,6 @@ final class AccountWebViewController: UIViewController, WKNavigationDelegate, WK
       headerView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
       headerView.heightAnchor.constraint(equalToConstant: 52),
 
-      separator.leadingAnchor.constraint(equalTo: headerView.leadingAnchor),
-      separator.trailingAnchor.constraint(equalTo: headerView.trailingAnchor),
-      separator.bottomAnchor.constraint(equalTo: headerView.bottomAnchor),
-      separator.heightAnchor.constraint(equalToConstant: 0.5),
-
       backButton.leadingAnchor.constraint(equalTo: headerView.leadingAnchor, constant: 12),
       backButton.centerYAnchor.constraint(equalTo: headerView.centerYAnchor),
 
@@ -554,17 +547,23 @@ final class AccountWebViewController: UIViewController, WKNavigationDelegate, WK
       spinner.trailingAnchor.constraint(equalTo: reloadButton.leadingAnchor, constant: -8),
       spinner.centerYAnchor.constraint(equalTo: headerView.centerYAnchor),
 
-      titleLabel.leadingAnchor.constraint(greaterThanOrEqualTo: backButton.trailingAnchor, constant: 8),
-      titleLabel.trailingAnchor.constraint(lessThanOrEqualTo: spinner.leadingAnchor, constant: -8),
-      titleLabel.centerXAnchor.constraint(equalTo: headerView.centerXAnchor),
-      titleLabel.centerYAnchor.constraint(equalTo: headerView.centerYAnchor),
+      titlePill.leadingAnchor.constraint(greaterThanOrEqualTo: backButton.trailingAnchor, constant: 8),
+      titlePill.trailingAnchor.constraint(lessThanOrEqualTo: spinner.leadingAnchor, constant: -8),
+      titlePill.centerXAnchor.constraint(equalTo: headerView.centerXAnchor),
+      titlePill.centerYAnchor.constraint(equalTo: headerView.centerYAnchor),
 
-      contentContainer.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 56),
+      titleLabel.leadingAnchor.constraint(equalTo: titlePill.leadingAnchor, constant: 14),
+      titleLabel.trailingAnchor.constraint(equalTo: titlePill.trailingAnchor, constant: -14),
+      titleLabel.topAnchor.constraint(equalTo: titlePill.topAnchor, constant: 4),
+      titleLabel.bottomAnchor.constraint(equalTo: titlePill.bottomAnchor, constant: -4),
+
+      // 网页内容顶到屏幕顶，三个玻璃按钮浮在内容上面
+      contentContainer.topAnchor.constraint(equalTo: view.topAnchor),
       contentContainer.leadingAnchor.constraint(equalTo: view.leadingAnchor),
       contentContainer.trailingAnchor.constraint(equalTo: view.trailingAnchor),
       contentContainer.bottomAnchor.constraint(equalTo: view.bottomAnchor),
 
-      popupContainer.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 56),
+      popupContainer.topAnchor.constraint(equalTo: view.topAnchor),
       popupContainer.leadingAnchor.constraint(equalTo: view.leadingAnchor),
       popupContainer.trailingAnchor.constraint(equalTo: view.trailingAnchor),
       popupContainer.bottomAnchor.constraint(equalTo: view.bottomAnchor),

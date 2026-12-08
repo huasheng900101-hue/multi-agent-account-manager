@@ -2166,6 +2166,11 @@ async fn download_and_install_update(
 }
 
 #[tauri::command]
+async fn share_update_file(app: AppHandle, path: String) -> Result<(), String> {
+  updater::share_update_file(&app, &path).await
+}
+
+#[tauri::command]
 async fn open_external_url(app: AppHandle, url: String) -> Result<(), String> {
   updater::open_external_url(&app, &url).await
 }
@@ -2583,6 +2588,7 @@ pub fn run() {
       reset_site_adapter_overrides,
       check_for_updates,
       download_and_install_update,
+      share_update_file,
       get_community_qr,
       window_control,
       open_external_url,

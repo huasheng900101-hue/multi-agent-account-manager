@@ -358,6 +358,21 @@ pub async fn open_external_url(app: &AppHandle, url: &str) -> Result<(), String>
     .map_err(|e| e.to_string())
 }
 
+/// iOS：用系统分享面板分享一个本地文件（UIActivityViewController）。
+#[cfg(target_os = "ios")]
+pub async fn share_file(app: &AppHandle, path: &str) -> Result<(), String> {
+  let bridge = app.state::<MobileSessionBridge<tauri::Wry>>();
+  bridge
+    .0
+    .run_mobile_plugin_async::<serde_json::Value>(
+      "shareFile",
+      serde_json::json!({ "path": path }),
+    )
+    .await
+    .map(|_| ())
+    .map_err(|e| e.to_string())
+}
+
 #[cfg(target_os = "android")]
 pub async fn open_auth_tab(app: &AppHandle, url: &str) -> Result<(), String> {
   let bridge = app.state::<MobileSessionBridge<tauri::Wry>>();

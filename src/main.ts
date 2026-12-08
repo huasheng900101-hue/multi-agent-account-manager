@@ -1514,6 +1514,7 @@ let mobileGroupListOpen = false;
 type MobileTab = "messages" | "contacts" | "me";
 let mobileTab: MobileTab = "messages";
 let mobileQuickMenuOpen = false;
+let mobileQuotaSyncing = false;
 let mobileContactQuery = "";
 let mobileMessagesQuery = "";
 let mobileGroupToolsOpen = false;
@@ -2672,16 +2673,31 @@ type ChatFilterPill = {
   label: string;
   hasUnread: boolean;
   hasAlert: boolean;
+  count: number;
 };
 
 function buildChatPlatformFilterPills(state: ManagerSnapshot): ChatFilterPill[] {
-  const pills: ChatFilterPill[] = [{ id: "all", label: t("全部"), hasUnread: false, hasAlert: false }];
+  const enabledProviderIds = new Set(state.providers.filter((p) => p.enabled).map((p) => p.id));
+  const exts = state.externalAgents ?? [];
+  const pills: ChatFilterPill[] = [
+    {
+      id: "all",
+      label: t("全部"),
+      hasUnread: false,
+      hasAlert: false,
+      count:
+        state.groupChats.length +
+        state.accounts.filter((a) => enabledProviderIds.has(a.providerId)).length +
+        exts.length,
+    },
+  ];
   if (state.groupChats.length > 0) {
     pills.push({
       id: "group",
       label: t("群聊"),
       hasUnread: state.groupChats.some((g) => getUnreadCount(unreadKeyForGroup(g.id)) > 0),
       hasAlert: state.groupChats.some((g) => groupHasNeedsAuth(g)),
+      count: state.groupChats.length,
     });
   }
   const byProvider = new Map<string, AccountRecord[]>();
@@ -2703,9 +2719,9 @@ function buildChatPlatformFilterPills(state: ManagerSnapshot): ChatFilterPill[] 
         const p = resolveAccountPresence(state, a);
         return p.state === "offline" || p.state === "limited";
       }),
+      count: accs.length,
     });
   }
-  const exts = state.externalAgents ?? [];
   if (exts.length > 0) {
     pills.push({
       id: "external",
@@ -2714,6 +2730,7 @@ function buildChatPlatformFilterPills(state: ManagerSnapshot): ChatFilterPill[] 
         getUnreadCount(unreadKeyForAccount(e.kind === "openai_api" ? "api" : "cli", e.id)) > 0
       ),
       hasAlert: false,
+      count: exts.length,
     });
   }
   return pills;
@@ -2747,7 +2764,9 @@ function renderChatPlatformFilterBar(state: ManagerSnapshot, variant: "desktop" 
               : !active && p.hasAlert
                 ? `<span class="wx-filter-dot alert"></span>`
                 : "";
-          return `<button class="wx-chat-filter-pill ${active ? "active" : ""}" data-chat-filter="${escapeHtml(p.id)}" role="tab" aria-selected="${active}" type="button">${escapeHtml(p.label)}${dotHtml}</button>`;
+          const countHtml =
+            p.count > 0 ? `<span class="wx-filter-count">${p.count}</span>` : "";
+          return `<button class="wx-chat-filter-pill ${active ? "active" : ""}" data-chat-filter="${escapeHtml(p.id)}" role="tab" aria-selected="${active}" type="button">${escapeHtml(p.label)}${countHtml}${dotHtml}</button>`;
         })
         .join("")}
     </div>
@@ -4766,6 +4785,14 @@ async function runDownloadAndInstall(): Promise<void> {
     });
     updateState.outcomeStatus = outcome.status;
     updateState.outcomeMessage = outcome.message;
+    if (outcome.filePath) {
+      // iOS：IPA 已下到 app 内，打开系统分享面板，选 AltStore / SideStore 安装或存到“文件”。
+      try {
+        await invoke("share_update_file", { path: outcome.filePath });
+      } catch (err) {
+        updateState.error = t("分享面板打开失败，安装包已下载，可点「发布页」手动下载安装。");
+      }
+    }
   } catch (err) {
     updateState.error = String(err);
   } finally {
@@ -4973,7 +5000,7 @@ function renderUpdateModal(): string {
   } else if (res) {
     const noteText = res.releaseNotes.trim();
     if (hasUpdate) {
-      bodyHtml += `<div class="update-notes">${escapeHtml(noteText || t("包含稳定性改进与问题修复。"))}</div>`;
+      bodyHtml += `<div class="update-notes-card">${escapeHtml(noteText || t("包含稳定性改进与问题修复。"))}</div>`;
       if (!res.downloadUrl) {
         bodyHtml += `<div class="modal-desc">${tHtml("当前发布尚未包含本平台自动安装包，请点击「发布页」手动下载。")}</div>`;
       }
@@ -5019,16 +5046,16 @@ function renderUpdateModal(): string {
     updateState.installing ||
     updateState.outcomeStatus === "restarting";
   const primaryBtn = canInstall
-    ? `<button id="update-install-btn" class="btn primary" type="button" ${disablePrimary ? "disabled" : ""}>${
+    ? `<button id="update-install-btn" class="btn primary update-download-btn" type="button" ${disablePrimary ? "disabled" : ""}>${
         updateState.installing
           ? t("更新中...")
           : updateState.outcomeStatus === "needs_permission"
             ? t("已授权，继续安装")
             : snapshot?.platform === "ios"
-              ? t("前往下载 IPA")
+              ? t("下载新版本")
               : t("立即下载并更新")
       }</button>`
-    : `<button id="update-recheck-btn" class="btn primary" type="button" ${disablePrimary ? "disabled" : ""}>${
+    : `<button id="update-recheck-btn" class="btn primary update-download-btn" type="button" ${disablePrimary ? "disabled" : ""}>${
         updateState.checking ? t("检查中...") : t("重新检查")
       }</button>`;
 
@@ -5036,18 +5063,28 @@ function renderUpdateModal(): string {
     ? `<button id="update-open-page-btn" class="btn" type="button">${tHtml("发布页")}</button>`
     : "";
 
+  const footnote = hasUpdate
+    ? snapshot?.platform === "ios"
+      ? t("下载完会弹出分享面板，在里面选 AltStore 或 SideStore 安装，也可以先存到“文件”。")
+      : t("下载完成后将自动安装新版本。")
+    : "";
+
   return `
     <div class="${modalOverlayClass()}" role="dialog" aria-modal="true">
-      <div class="modal-card">
-        <div class="modal-title">${title}</div>
+      <div class="modal-card update-glass-card">
+        <button id="modal-cancel-btn" class="update-close-btn" type="button" ${updateState.installing ? "disabled" : ""} aria-label="${tHtml("关闭")}">✕</button>
+        <div class="update-glass-head">
+          <div class="update-glass-logo">${renderAppLogoSvg("update-glass-logo")}</div>
+          <div class="modal-title">${title}</div>
+        </div>
         ${versionRow}
         ${bodyHtml}
-        <div class="modal-footer">
-          <button id="modal-cancel-btn" class="btn" type="button" ${updateState.installing ? "disabled" : ""}>${tHtml("关闭")}</button>
+        ${primaryBtn}
+        <div class="modal-footer update-links-row">
           <button id="update-community-btn" class="btn" type="button">${tHtml("交流群")}</button>
           ${pageBtn}
-          ${primaryBtn}
         </div>
+        ${footnote ? `<div class="update-footnote">${escapeHtml(footnote)}</div>` : ""}
       </div>
     </div>
   `;
@@ -5804,15 +5841,6 @@ function renderModal(state: ManagerSnapshot, provider: ProviderInfo): string {
       : "";
 
     const networkTabHtml = `
-      ${supportsProxy ? `
-      <div class="setting-field">
-        <div class="setting-field-head">
-          <span class="modal-desc">${tHtml("多账号独立代理池（路由器模式）")}</span>
-          <button id="settings-open-proxy-pool-btn" class="btn mini-test-btn" type="button" ${saving ? "disabled" : ""}>${tHtml("管理代理池 ({0})", (state.proxyPools ?? []).length)}</button>
-        </div>
-        <div class="modal-hint">${tHtml("也可在账号列表顶部工具栏直接点击「代理池」，支持 HTTP / SOCKS5（含账密）与故障自动切换。")}</div>
-      </div>
-      ` : ""}
       ${!isMobile ? `
       <div class="setting-field">
         <label class="setting-row" for="modal-proto-capture-checkbox">
@@ -7789,15 +7817,18 @@ function renderMobileMessagesTab(state: ManagerSnapshot): string {
 
   return `
     <div class="mobile-im-header wx-mob-header">
-      <div class="mobile-im-title">${tHtml("叠号")}</div>
-      <div class="mobile-im-header-actions">
-        <button id="mobile-quick-menu-btn" class="ghost-icon-btn mobile-plus-btn" type="button" title="${tHtml("快捷菜单")}" aria-label="${tHtml("快捷菜单")}">${ICON_PLUS}</button>
+      <div class="mobile-im-toprow">
+        <button id="mobile-refresh-quotas-btn" class="mobile-toprow-btn ${mobileQuotaSyncing ? "spinning" : ""}" type="button" title="${tHtml("刷新全部账号额度")}" aria-label="${tHtml("刷新全部账号额度")}">${ICON_REFRESH}<span>${tHtml("刷额度")}</span></button>
+        <div class="mobile-im-title">${mobileQuotaSyncing ? `<span class="mobile-refresh-spinner"></span>${tHtml("正在刷新…")}` : tHtml("消息")}</div>
+        <div class="mobile-im-header-actions">
+          <button id="mobile-quick-menu-btn" class="ghost-icon-btn mobile-plus-btn" type="button" title="${tHtml("快捷菜单")}" aria-label="${tHtml("快捷菜单")}">${ICON_PLUS}</button>
+        </div>
       </div>
       ${renderMobileQuickMenu(state)}
     </div>
     <div class="mobile-search-bar wx-mob-search-bar">
       <span class="mobile-search-icon">${ICON_SEARCH}</span>
-      <input id="mobile-messages-search" class="mobile-search-input" type="search" placeholder="${tHtml("搜索对话、账号或群聊")}" value="${escapeHtml(mobileMessagesQuery)}" />
+      <input id="mobile-messages-search" class="mobile-search-input" type="search" placeholder="${tHtml("搜索")}" value="${escapeHtml(mobileMessagesQuery)}" />
       ${mobileMessagesQuery ? `<button id="mobile-messages-search-clear" class="mini-link-btn" type="button">${tHtml("清空")}</button>` : ""}
     </div>
     ${renderChatPlatformFilterBar(state, "mobile")}
@@ -7990,7 +8021,7 @@ function renderMobileContactsTab(state: ManagerSnapshot): string {
     </div>
     <div class="mobile-search-bar wx-mob-search-bar">
       <span class="mobile-search-icon">${ICON_SEARCH}</span>
-      <input id="mobile-contact-search" class="mobile-search-input" type="search" placeholder="${tHtml("搜索账号或群聊")}" value="${escapeHtml(mobileContactQuery)}" />
+      <input id="mobile-contact-search" class="mobile-search-input" type="search" placeholder="${tHtml("搜索")}" value="${escapeHtml(mobileContactQuery)}" />
       ${mobileContactQuery ? `<button id="mobile-contact-search-clear" class="mini-link-btn" type="button">${tHtml("清空")}</button>` : ""}
     </div>
     ${conflictsHtml}
@@ -13571,7 +13602,6 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
   };
 
   document.querySelector("#proxy-pool-btn")?.addEventListener("click", openProxyPoolModal);
-  document.querySelector("#settings-open-proxy-pool-btn")?.addEventListener("click", openProxyPoolModal);
 
   if (modal.kind === "proxy-pool") {
     document.querySelector<HTMLInputElement>("#relay-enabled-checkbox")?.addEventListener("change", (ev) => {
@@ -14083,6 +14113,20 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
       await callCommand("trigger_quota_sync");
     } finally {
       setTimeout(() => btn?.classList.remove("spinning"), 650);
+    }
+  });
+
+  document.querySelector("#mobile-refresh-quotas-btn")?.addEventListener("click", async () => {
+    if (mobileQuotaSyncing) return;
+    mobileQuotaSyncing = true;
+    rerenderPreservingScroll();
+    try {
+      await callCommand("trigger_quota_sync");
+    } finally {
+      setTimeout(() => {
+        mobileQuotaSyncing = false;
+        rerenderPreservingScroll();
+      }, 1500);
     }
   });
 

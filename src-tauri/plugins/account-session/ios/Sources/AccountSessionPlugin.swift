@@ -118,6 +118,10 @@ private struct OpenExternalUrlArgs: Decodable {
   let url: String
 }
 
+private struct ShareFileArgs: Decodable {
+  let path: String
+}
+
 private struct AuthenticateWebSessionArgs: Decodable {
   let url: String
   let callbackScheme: String
@@ -822,6 +826,37 @@ public class AccountSessionPlugin: Plugin {
       }
     } catch {
       invoke.reject(AccountSessionLanguage.text("无效的外部链接参数", "Invalid external URL arguments"))
+    }
+  }
+
+  @objc public func shareFile(_ invoke: Invoke) {
+    do {
+      let args = try invoke.parseArgs(ShareFileArgs.self)
+      let url = URL(fileURLWithPath: args.path)
+      guard FileManager.default.fileExists(atPath: url.path) else {
+        invoke.reject(AccountSessionLanguage.text("要分享的文件不存在", "File to share does not exist"))
+        return
+      }
+      DispatchQueue.main.async {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        let window = scenes.flatMap { $0.windows }.first { $0.isKeyWindow } ?? scenes.first?.windows.first
+        guard let root = window?.rootViewController else {
+          invoke.reject(AccountSessionLanguage.text("找不到可展示分享面板的窗口", "No window to present the share sheet"))
+          return
+        }
+        var top = root
+        while let presented = top.presentedViewController { top = presented }
+        // 系统分享面板：.ipa 会列出 AltStore / SideStore 与“存储到‘文件’”。
+        let activity = UIActivityViewController(activityItems: [url], applicationActivities: nil)
+        if let popover = activity.popoverPresentationController {
+          popover.sourceView = top.view
+          popover.sourceRect = CGRect(x: top.view.bounds.midX, y: top.view.bounds.midY, width: 0, height: 0)
+          popover.permittedArrowDirections = []
+        }
+        top.present(activity, animated: true) { invoke.resolve() }
+      }
+    } catch {
+      invoke.reject(AccountSessionLanguage.text("无效的分享参数", "Invalid share arguments"))
     }
   }
 

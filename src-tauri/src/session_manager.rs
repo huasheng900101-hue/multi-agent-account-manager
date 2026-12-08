@@ -6477,9 +6477,19 @@ impl SessionManager {
     };
 
     let had_startup_candidate = candidate.is_some();
+    // 移动端启动停在消息列表，不自动恢复上次打开的会话（桌面端保持恢复上次会话）。
+    // 之前只在前端 bootstrap 清 activeAccount 挡不住：后端这里会直接弹出原生会话页，
+    // 且 manager-state-changed 事件还会把 activeAccount 同步回前端。
+    #[cfg(desktop)]
     if let Some(key) = candidate {
       let _ = self.switch_account_internal(app, key, true).await;
     } else {
+      let snap = self.get_snapshot().await;
+      self.emit_snapshot(app, &snap);
+    }
+    #[cfg(not(desktop))]
+    {
+      let _ = candidate;
       let snap = self.get_snapshot().await;
       self.emit_snapshot(app, &snap);
     }

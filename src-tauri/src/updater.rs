@@ -64,6 +64,8 @@ pub struct InstallUpdateRequest {
 pub struct InstallUpdateOutcome {
   pub status: String,
   pub message: String,
+  /// iOS：已下载到 app 内的安装包路径，前端用它打开系统分享面板；其他平台为 None。
+  pub file_path: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -411,7 +413,7 @@ pub async fn check_for_updates(app: &AppHandle) -> Result<UpdateCheckResult, Str
   })
 }
 
-#[cfg(desktop)]
+#[cfg(any(desktop, target_os = "ios"))]
 fn emit_progress(
   app: &AppHandle,
   stage: &str,
@@ -432,7 +434,7 @@ fn emit_progress(
   );
 }
 
-#[cfg(desktop)]
+#[cfg(any(desktop, target_os = "ios"))]
 async fn download_to_updates_cache(
   app: &AppHandle,
   url: &str,
@@ -559,7 +561,7 @@ async fn download_to_updates_cache(
   Ok((dest_path, downloaded))
 }
 
-#[cfg(desktop)]
+#[cfg(any(desktop, target_os = "ios"))]
 fn compute_file_sha256_hex(path: &std::path::Path) -> Result<String, std::io::Error> {
   use sha2::{Digest, Sha256};
   use std::io::Read;
@@ -630,6 +632,7 @@ async fn install_macos_update(
     return Ok(InstallUpdateOutcome {
       status: "installer_launched".to_string(),
       message: msg.to_string(),
+      file_path: None,
     });
   }
 
@@ -710,6 +713,7 @@ async fn install_macos_update(
     return Ok(InstallUpdateOutcome {
       status: "installer_launched".to_string(),
       message: msg.to_string(),
+      file_path: None,
     });
   };
 
@@ -723,6 +727,7 @@ async fn install_macos_update(
     return Ok(InstallUpdateOutcome {
       status: "installer_launched".to_string(),
       message: msg.to_string(),
+      file_path: None,
     });
   }
 
@@ -777,6 +782,7 @@ fi"#;
   Ok(InstallUpdateOutcome {
     status: "restarting".to_string(),
     message: msg.to_string(),
+    file_path: None,
   })
 }
 
@@ -821,6 +827,7 @@ async fn install_windows_update(
   Ok(InstallUpdateOutcome {
     status: "restarting".to_string(),
     message: msg.to_string(),
+    file_path: None,
   })
 }
 
@@ -849,16 +856,42 @@ pub async fn download_and_install_update(
     Ok(InstallUpdateOutcome {
       status: res.status,
       message: res.message,
+      file_path: None,
     })
   }
 
   #[cfg(target_os = "ios")]
   {
-    let _ = (filename, user_agent);
-    crate::platform::mobile::open_external_url(app, validated_url.as_str()).await?;
+    // iOS：把 IPA 下到 app 内（带进度事件与 SHA-256 校验），再由前端打开系统分享面板，
+    // 用户在里面选 AltStore / SideStore 安装，或存到“文件”。不再经 Safari 跳转。
+    let (dest_path, downloaded) = match download_to_updates_cache(
+      app,
+      validated_url.as_str(),
+      req.sha256.as_deref(),
+      &filename,
+      &user_agent,
+    )
+    .await
+    {
+      Ok(pair) => pair,
+      Err(err) => {
+        emit_progress(app, "error", 0, None, None, &err);
+        return Err(err);
+      }
+    };
+    emit_progress(
+      app,
+      "ready",
+      downloaded,
+      Some(downloaded),
+      Some(100),
+      "新版 IPA 已下载完成",
+    );
     Ok(InstallUpdateOutcome {
-      status: "installer_launched".to_string(),
-      message: "已在 Safari 打开新版 IPA 下载地址，下载后请通过自签工具覆盖安装".to_string(),
+      status: "ready_to_share".to_string(),
+      message: "新版 IPA 已下载完成，请在分享面板中选择 AltStore / SideStore 安装，或存到“文件”。"
+        .to_string(),
+      file_path: Some(dest_path.to_string_lossy().to_string()),
     })
   }
 
@@ -910,8 +943,39 @@ pub async fn download_and_install_update(
       Ok(InstallUpdateOutcome {
         status: "installer_launched".to_string(),
         message: msg.to_string(),
+        file_path: None,
       })
     }
+  }
+}
+
+/// iOS：用系统分享面板分享已下载的更新包（选 AltStore / SideStore 安装，或存到“文件”）。
+/// 只允许分享 app 缓存 updates 目录里的 .ipa 文件，防止路径穿越与任意文件分享。
+pub async fn share_update_file(app: &AppHandle, path: &str) -> Result<(), String> {
+  #[cfg(not(target_os = "ios"))]
+  {
+    let _ = (app, path);
+    return Err("分享安装仅支持 iOS".to_string());
+  }
+
+  #[cfg(target_os = "ios")]
+  {
+    use tauri::Manager;
+
+    let cache_root = app
+      .path()
+      .app_cache_dir()
+      .map_err(|e| format!("获取缓存目录失败: {e}"))?;
+    let updates_dir = cache_root.join("updates");
+    let file_name = std::path::Path::new(path)
+      .file_name()
+      .ok_or_else(|| "无效的安装包路径".to_string())?;
+    let candidate = updates_dir.join(file_name);
+    if candidate.extension().and_then(|e| e.to_str()) != Some("ipa") || !candidate.is_file() {
+      return Err("要分享的安装包不存在或不是 IPA 文件".to_string());
+    }
+    let path_str = candidate.to_string_lossy().to_string();
+    crate::platform::mobile::share_file(app, &path_str).await
   }
 }
 

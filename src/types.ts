@@ -540,6 +540,7 @@ export interface UpdateProgressEvent {
 export interface InstallUpdateOutcome {
   status: string;
   message: string;
+  filePath?: string | null;
 }
 
 export interface DownloadNoticeEvent {
