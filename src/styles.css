@@ -11260,3 +11260,14 @@ input,textarea,select{border-radius:16px !important}
 .group-chat-header,.cue-direct-header{background:rgba(255,255,255,.5) !important;backdrop-filter:blur(22px) saturate(1.7);-webkit-backdrop-filter:blur(22px) saturate(1.7);border-bottom:1px solid rgba(255,255,255,.6) !important}
 .cue-direct-avatar,.group-msg-avatar-btn{border-radius:16px !important;overflow:hidden;box-shadow:0 4px 14px rgba(31,38,135,.18)}
 .direct-user-file-pill,.group-media-file{border-radius:18px !important;background:rgba(255,255,255,.6) !important;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.7) !important;padding:10px 14px !important}
+
+/* Fix: no horizontal slide, header overlap, floating tabbar */
+html,body,#app{overflow-x:hidden !important;max-width:100vw}
+.group-chat-stage,.group-messages,.mobile-im-scroll{overflow-x:hidden !important;max-width:100vw}
+.group-msg{max-width:100%}
+.group-bubble{word-break:break-word;overflow-wrap:anywhere}
+.mobile-im-header{position:relative;z-index:5;margin:8px 10px 0}
+.wx-chat-filter-bar{margin:8px 10px 0;position:relative;z-index:4}
+.mobile-bottom-nav{position:fixed !important;left:14px;right:14px;bottom:calc(10px + env(safe-area-inset-bottom));border-radius:28px !important;background:rgba(255,255,255,.55) !important;backdrop-filter:blur(24px) saturate(1.8);-webkit-backdrop-filter:blur(24px) saturate(1.8);border:1px solid rgba(255,255,255,.7) !important;box-shadow:0 12px 40px rgba(31,38,135,.18);z-index:50}
+.mobile-im-scroll{padding-bottom:110px !important}
+.group-target-chips,.group-composer-hint{display:none !important}

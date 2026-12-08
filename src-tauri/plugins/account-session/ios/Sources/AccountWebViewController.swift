@@ -449,7 +449,27 @@ final class AccountWebViewController: UIViewController, WKNavigationDelegate, WK
   private func setupUI() {
     view.backgroundColor = .systemBackground
 
-    headerView.backgroundColor = .secondarySystemBackground
+    headerView.backgroundColor = .clear
+    let glassBlur = UIVisualEffectView(effect: UIBlurEffect(style: .systemUltraThinMaterial))
+    glassBlur.translatesAutoresizingMaskIntoConstraints = false
+    headerView.addSubview(glassBlur)
+    NSLayoutConstraint.activate([
+      glassBlur.topAnchor.constraint(equalTo: headerView.topAnchor),
+      glassBlur.leadingAnchor.constraint(equalTo: headerView.leadingAnchor),
+      glassBlur.trailingAnchor.constraint(equalTo: headerView.trailingAnchor),
+      glassBlur.bottomAnchor.constraint(equalTo: headerView.bottomAnchor),
+    ])
+    for btn in [backButton, reloadButton] {
+      btn.backgroundColor = UIColor.white.withAlphaComponent(0.55)
+      btn.layer.cornerRadius = 17
+      btn.layer.borderWidth = 0.5
+      btn.layer.borderColor = UIColor.white.withAlphaComponent(0.7).cgColor
+      btn.layer.shadowColor = UIColor.black.cgColor
+      btn.layer.shadowOpacity = 0.08
+      btn.layer.shadowRadius = 8
+      btn.layer.shadowOffset = CGSize(width: 0, height: 2)
+      btn.contentEdgeInsets = UIEdgeInsets(top: 6, left: 14, bottom: 6, right: 14)
+    }
     headerView.translatesAutoresizingMaskIntoConstraints = false
     view.addSubview(headerView)
 

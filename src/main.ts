@@ -9888,7 +9888,7 @@ function renderGroupRightStage(state: ManagerSnapshot): string {
     `;
   }
 
-  const workflowMode: GroupWorkflowMode = activeGroup.workflowMode ?? "parallel";
+  const workflowMode = "parallel" as GroupWorkflowMode;
   const maxRelayHops = activeGroup.maxRelayHops ?? 2;
   const draftVal = groupDrafts[activeGroup.id] ?? "";
   const selectedTargets = (groupTargets[activeGroup.id] ?? []).filter((t) =>
@@ -10425,13 +10425,7 @@ function renderGroupRightStage(state: ManagerSnapshot): string {
             ? `
           <div class="wx-composer-toolbar">
             <div class="wx-toolbar-left">
-              <div class="workflow-mode-group compact">
-                <button class="workflow-mode-btn ${workflowMode === "parallel" ? "active" : ""}" data-workflow-mode="parallel" type="button">${tHtml("并行")}</button>
-                <button class="workflow-mode-btn ${workflowMode === "review" ? "active" : ""}" data-workflow-mode="review" type="button">${tHtml("评审")}</button>
-                <button class="workflow-mode-btn ${workflowMode === "a2a_relay" ? "active" : ""}" data-workflow-mode="a2a_relay" type="button">${tHtml("接力")}</button>
-                <button class="workflow-mode-btn ${workflowMode === "commander" ? "active" : ""}" data-workflow-mode="commander" type="button">${tHtml("指挥官")}</button>
-              </div>
-              ${commanderSelectHtml}
+                            ${commanderSelectHtml}
               ${
                 workflowMode === "a2a_relay" || workflowMode === "commander"
                   ? `<div class="workflow-hops-group compact">
@@ -10472,25 +10466,7 @@ function renderGroupRightStage(state: ManagerSnapshot): string {
           }
           `
             : `
-        <div class="group-workflow-bar">
-          <div class="workflow-mode-group">
-            <span class="workflow-label">${tHtml("模式")}</span>
-            <button class="workflow-mode-btn ${workflowMode === "parallel" ? "active" : ""}" data-workflow-mode="parallel" type="button">${tHtml("并行")}</button>
-            <button class="workflow-mode-btn ${workflowMode === "review" ? "active" : ""}" data-workflow-mode="review" type="button">${tHtml("评审流")}</button>
-            <button class="workflow-mode-btn ${workflowMode === "a2a_relay" ? "active" : ""}" data-workflow-mode="a2a_relay" type="button">${tHtml("A2A接力")}</button>
-            <button class="workflow-mode-btn ${workflowMode === "commander" ? "active" : ""}" data-workflow-mode="commander" type="button">${tHtml("指挥官")}</button>
-          </div>
-          ${commanderSelectHtml}
-          ${workflowMode === "a2a_relay" || workflowMode === "commander" ? `
-            <div class="workflow-hops-group">
-              <span class="workflow-label">${workflowMode === "commander" ? tHtml("轮次上限") : tHtml("接力上限")}</span>
-              <button class="workflow-hop-btn ${maxRelayHops === 1 ? "active" : ""}" data-relay-hops="1" type="button">${workflowMode === "commander" ? tHtml("1轮") : tHtml("1跳")}</button>
-              <button class="workflow-hop-btn ${maxRelayHops === 2 ? "active" : ""}" data-relay-hops="2" type="button">${workflowMode === "commander" ? tHtml("2轮") : tHtml("2跳")}</button>
-              <button class="workflow-hop-btn ${maxRelayHops === 3 ? "active" : ""}" data-relay-hops="3" type="button">${workflowMode === "commander" ? tHtml("3轮") : tHtml("3跳")}</button>
-            </div>
-          ` : ""}
-        </div>
-        ${harkWorkflowHintHtml}
+                ${harkWorkflowHintHtml}
         <div class="group-target-chips grouped">
           <button class="group-target-chip ${selectedTargets.length === 0 && selectedAutoIds.length === 0 ? "active" : ""}" data-group-target="all" type="button">${tHtml("全体成员")}</button>
           ${targetCategories
