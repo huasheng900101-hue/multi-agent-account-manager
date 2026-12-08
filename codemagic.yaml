@@ -7,9 +7,17 @@ workflows:
       node: 22
       xcode: latest
     scripts:
+      - name: Install Rust
+        script: |
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
+          export PATH="$HOME/.cargo/bin:$PATH"
+          rustup target add aarch64-apple-ios
+          brew install xcodegen || true
       - name: Install deps
         script: npm ci
       - name: Build IPA
-        script: bash scripts/build-ios-ipa.sh
+        script: |
+          export PATH="$HOME/.cargo/bin:$PATH"
+          bash scripts/build-ios-ipa.sh
     artifacts:
       - src-tauri/target/ios/*.ipa
