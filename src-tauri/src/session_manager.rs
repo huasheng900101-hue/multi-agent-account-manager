@@ -12134,7 +12134,7 @@ impl SessionManager {
       .iter()
       .rev()
       .filter(|m| m.status == GroupReplyStatus::Done && !m.content.trim().is_empty())
-      .take(6)
+      .take(100)
       .collect::<Vec<_>>()
       .into_iter()
       .rev()
@@ -25971,7 +25971,7 @@ impl SessionManager {
       .filter_map(|m| {
         if m.role == "user" {
           let q = Self::strip_routing_mentions(&m.content, &member_pairs);
-          let snip: String = q.trim().chars().take(200).collect();
+          let snip: String = q.trim().chars().take(4000).collect();
           if snip.is_empty() {
             None
           } else {
@@ -25992,7 +25992,7 @@ impl SessionManager {
           Some(format!("- {label}: {snip}"))
         }
       })
-      .take(6)
+      .take(100)
       .collect::<Vec<_>>()
       .into_iter()
       .rev()

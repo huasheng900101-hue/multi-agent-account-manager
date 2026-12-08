@@ -1,5 +1,6 @@
 import AuthenticationServices
 import Foundation
+import SafariServices
 import Tauri
 import UIKit
 import WebKit
@@ -803,11 +804,19 @@ public class AccountSessionPlugin: Plugin {
         return
       }
       DispatchQueue.main.async {
-        UIApplication.shared.open(url, options: [:]) { ok in
-          if ok {
-            invoke.resolve()
-          } else {
-            invoke.reject(AccountSessionLanguage.text("无法调用 Safari 打开链接", "Failed to open URL in Safari"))
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        let window = scenes.flatMap { $0.windows }.first { $0.isKeyWindow } ?? scenes.first?.windows.first
+        if let root = window?.rootViewController {
+          var top = root
+          while let presented = top.presentedViewController { top = presented }
+          let safari = SFSafariViewController(url: url)
+          safari.modalPresentationStyle = .pageSheet
+          top.present(safari, animated: true) { invoke.resolve() }
+        } else {
+          UIApplication.shared.open(url, options: [:]) { ok in
+            if ok { invoke.resolve() } else {
+              invoke.reject(AccountSessionLanguage.text("无法打开链接", "Failed to open URL"))
+            }
           }
         }
       }
