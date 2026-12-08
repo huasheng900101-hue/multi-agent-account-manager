@@ -8662,6 +8662,7 @@ function renderDirectChatShell(state: ManagerSnapshot, cfg: DirectShellConfig): 
         <div class="group-input-row">
           <button id="direct-attach-btn" class="btn direct-attach-btn" type="button" title="${escapeHtml(attachTitle)}" ${cueDirectSending ? "disabled" : ""}>+</button>
           <button id="direct-note-btn" class="btn direct-attach-btn" type="button" title="${tHtml("从笔记本引用内容")}">${ICON_NOTEBOOK_SM}</button>
+          <button id="direct-at-btn" class="btn direct-attach-btn" type="button" title="${tHtml("提及")}">@</button>
           <textarea
             id="cue-direct-input"
             class="group-chat-input"
@@ -10446,6 +10447,7 @@ function renderGroupRightStage(state: ManagerSnapshot): string {
           <div class="group-input-row">
             <button id="group-attach-btn" class="btn direct-attach-btn" type="button" title="${tHtml("添加图片、视频或文件（支持拖拽与粘贴，单次最多 3 个，单文件 ≤ 20MB）")}" ${groupSending ? "disabled" : ""}>+</button>
             <button id="group-note-btn" class="btn direct-attach-btn" type="button" title="${tHtml("从笔记本引用内容")}">${ICON_NOTEBOOK_SM}</button>
+            <button id="group-at-btn" class="btn direct-attach-btn" type="button" title="${tHtml("提及成员")}">@</button>
             <textarea
               id="group-chat-input"
               class="group-chat-input"
@@ -16900,6 +16902,23 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
   document.querySelector("#group-note-btn")?.addEventListener("click", () => {
     if (modal.kind !== "none") return;
     void setModal({ kind: "note-picker", target: "group", query: "" });
+  });
+  const insertAtInto = (input: HTMLTextAreaElement | null) => {
+    if (!input) return;
+    const start = input.selectionStart ?? input.value.length;
+    const end = input.selectionEnd ?? input.value.length;
+    const nextVal = input.value.slice(0, start) + "@" + input.value.slice(end);
+    input.value = nextVal;
+    input.focus();
+    const nextCursor = start + 1;
+    input.setSelectionRange(nextCursor, nextCursor);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  };
+  document.querySelector("#direct-at-btn")?.addEventListener("click", () => {
+    insertAtInto(document.querySelector<HTMLTextAreaElement>("#cue-direct-input"));
+  });
+  document.querySelector("#group-at-btn")?.addEventListener("click", () => {
+    insertAtInto(document.querySelector<HTMLTextAreaElement>("#group-chat-input"));
   });
   document.querySelector("#open-notes-mobile-btn")?.addEventListener("click", () => {
     if (modal.kind !== "none") return;
