@@ -8613,15 +8613,17 @@ function renderDirectChatShell(state: ManagerSnapshot, cfg: DirectShellConfig): 
       ${cfg.limitBannerHtml ?? ""}
       `
       : `
-      <div class="group-chat-header cue-direct-header wx-mob-chat-header">
-        ${isMobile && cfg.isModal ? `<button id="modal-cancel-btn" class="ghost-icon-btn mobile-chat-back-btn" type="button" aria-label="${tHtml("返回")}">←</button>` : ""}
-        ${cfg.isModal && !isMobile ? `<button id="modal-cancel-btn" class="ghost-icon-btn" type="button" aria-label="${tHtml("关闭")}">✕</button>` : ""}
+      <div class="group-chat-header cue-direct-header wx-mob-chat-header wx-float-header">
+        ${isMobile && cfg.isModal ? `<button id="modal-cancel-btn" class="ghost-icon-btn mobile-chat-back-btn wx-float-btn" type="button" aria-label="${tHtml("返回")}">←</button>` : ""}
+        ${cfg.isModal && !isMobile ? `<button id="modal-cancel-btn" class="ghost-icon-btn wx-float-btn" type="button" aria-label="${tHtml("关闭")}">✕</button>` : ""}
+        <div class="wx-float-title">
         ${cfg.presenceDotHtml ?? ""}
         <span class="cue-direct-name">${escapeHtml(cfg.displayName)}</span>
         ${(cfg.modeSegHtml ?? "").includes("wx-mode-seg")
           ? `<span class="wx-stage-mode-pill proto">${tHtml("⚡ 协议")}</span>`
           : (cfg.modeSegHtml ?? cfg.badgeHtml ?? "")}
-        <button id="direct-hdr-menu-btn" class="wx-hdr-btn icon-only" type="button" title="${tHtml("更多")}" aria-label="${tHtml("更多")}">${ICON_MORE_DOTS}</button>
+        </div>
+        <button id="direct-hdr-menu-btn" class="wx-hdr-btn icon-only wx-float-btn" type="button" title="${tHtml("更多")}" aria-label="${tHtml("更多")}">${ICON_MORE_DOTS}</button>
         ${directHdrMenuOpen ? `
         <div id="direct-hdr-menu-backdrop" class="direct-hdr-menu-backdrop"></div>
         <div class="direct-hdr-menu" role="menu">

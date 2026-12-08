@@ -11480,6 +11480,57 @@ button:active{transform:scale(.96)}
   padding-bottom:calc(env(safe-area-inset-bottom,0px) + 92px) !important;
 }
 
+/* ---- TG 式悬浮：顶栏本身透明，返回/标题/… 各自是独立悬浮胶囊 ---- */
+.mobile-shell .inline-modal.direct-fullscreen-overlay .wx-float-header{
+  background:transparent !important;
+  border:none !important;
+  box-shadow:none !important;
+  backdrop-filter:none !important;
+  -webkit-backdrop-filter:none !important;
+  gap:8px !important;
+  justify-content:space-between !important;
+}
+.mobile-shell .inline-modal.direct-fullscreen-overlay .wx-float-btn{
+  width:36px !important;height:36px !important;min-width:36px !important;flex:none !important;
+  border-radius:999px !important;
+  background:rgba(255,255,255,.14) !important;
+  backdrop-filter:blur(20px) saturate(1.8);
+  -webkit-backdrop-filter:blur(20px) saturate(1.8);
+  border:1px solid var(--glass-border) !important;
+  box-shadow:none !important;
+  display:flex !important;align-items:center !important;justify-content:center !important;
+}
+.mobile-shell .inline-modal.direct-fullscreen-overlay .wx-float-title{
+  display:flex !important;align-items:center !important;gap:6px !important;
+  padding:6px 14px !important;
+  border-radius:999px !important;
+  background:rgba(255,255,255,.14) !important;
+  backdrop-filter:blur(20px) saturate(1.8);
+  -webkit-backdrop-filter:blur(20px) saturate(1.8);
+  border:1px solid var(--glass-border) !important;
+  box-shadow:none !important;
+  max-width:58vw !important;overflow:hidden !important;white-space:nowrap !important;
+}
+/* ---- TG 式悬浮：底部 +/笔记/输入/发送 各自是独立悬浮胶囊 ---- */
+.mobile-shell .inline-modal.direct-fullscreen-overlay .group-input-row{
+  gap:8px !important;
+  background:transparent !important;
+}
+.mobile-shell .inline-modal.direct-fullscreen-overlay .direct-attach-btn{
+  width:36px !important;height:36px !important;min-width:36px !important;flex:none !important;
+  border-radius:999px !important;
+  background:rgba(255,255,255,.14) !important;
+  backdrop-filter:blur(20px) saturate(1.8);
+  -webkit-backdrop-filter:blur(20px) saturate(1.8);
+  border:1px solid var(--glass-border) !important;
+  box-shadow:none !important;
+}
+.mobile-shell .inline-modal.direct-fullscreen-overlay .group-send-btn{
+  border-radius:999px !important;
+  flex:none !important;
+  box-shadow:none !important;
+}
+
 /* ---- 按钮 / 输入框 / 弹窗 ---- */
 .btn,.wx-pill-btn,.wx-toolbar-chip,.wx-hdr-btn,.mini-btn{border-radius:999px !important}
 .btn.primary{background:var(--primary) !important;border-color:transparent !important}
