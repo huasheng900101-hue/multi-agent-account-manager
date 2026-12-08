@@ -1049,6 +1049,7 @@ final class AccountWebViewController: UIViewController, WKNavigationDelegate, WK
     if (window !== window.top) return;
     if (window.__maamNetHooked) return;
     window.__maamNetHooked = true;
+    const fixStyle=document.createElement('style');fixStyle.textContent='html,body{padding-bottom:0!important;margin-bottom:0!important}';(document.head||document.documentElement).appendChild(fixStyle);
     const initHost = (location.hostname || '').toLowerCase();
     const isPrimaryHost = initHost === 'muse.ai' || initHost.endsWith('.muse.ai') || initHost === 'app.hark.com' || initHost.endsWith('.hark.com') || initHost === 'cue.im' || initHost.endsWith('.cue.im') || initHost === 'manus.im' || initHost.endsWith('.manus.im') || initHost === 'doubao.com' || initHost.endsWith('.doubao.com');
     const authCheck = window.__maamAuthCheck || { status: 'unknown', checkedAt: 0, inflight: false };
