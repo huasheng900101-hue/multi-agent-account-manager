@@ -18506,4 +18506,4 @@ function bindImChannelEvents(): void {
 
 void bootstrap();
 
-void ICON_PIN; void ICON_POOL_RAIL; void ICON_COMMUNITY; void ICON_SPONSOR;
+void ICON_PIN; void ICON_POOL_RAIL; void ICON_COMMUNITY; void ICON_SPONSOR; void ICON_TEMPLATE;
