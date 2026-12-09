@@ -11289,6 +11289,9 @@ body.wx-col-resizing * {
 /* 纯白底（像 Muse） */
 body{background:#fff !important;background-attachment:fixed !important}
 :root[data-theme="dark"] body{background:linear-gradient(180deg,#1c1a21 0%,#29222b 100%) fixed !important}
+/* 消息页顶部一律纯白，兜底顶部灰边；深色模式恢复透明 */
+.mobile-shell,.mobile-im-shell,.mobile-im-body,.mobile-im-header{background:#fff !important}
+:root[data-theme="dark"] .mobile-shell,:root[data-theme="dark"] .mobile-im-shell,:root[data-theme="dark"] .mobile-im-body,:root[data-theme="dark"] .mobile-im-header{background:transparent !important}
 .mobile-shell,.mobile-im-shell,.group-chat-stage,.direct-chat-stage{position:relative;z-index:1;background:transparent !important}
 
 /* 功能性修复（保留）：禁横向滑动、底栏留白、快捷菜单层级 */
@@ -11409,7 +11412,7 @@ button:active{transform:scale(.96)}
 .wx-chat-filter-pill{transition:background-color .2s ease,color .2s ease,transform .16s ease}
 .wx-chat-filter-pill:active{transform:scale(.95)}
 .mobile-im-body.mob-tab-enter{animation:mob-tab-in .28s ease both}
-@keyframes mob-tab-in{from{transform:translateY(8px)}to{transform:none}}
+@keyframes mob-tab-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 
 /* ---- 我的页 / 设置 / 额度看板卡片 ---- */
 .me-profile-card,.me-section{margin:10px 16px !important;border-radius:18px !important;background:var(--glass-bg) !important;backdrop-filter:blur(20px) saturate(1.8);-webkit-backdrop-filter:blur(20px) saturate(1.8);border:1px solid var(--glass-border) !important;box-shadow:var(--glass-shadow)}
@@ -11418,7 +11421,10 @@ button:active{transform:scale(.96)}
 
 /* ---- 头像圆角 ---- */
 .wx-chat-avatar,.wx-contact-avatar,.avatar,.wx-drawer-grid-avatar{border-radius:16px !important;overflow:hidden;box-shadow:0 4px 14px rgba(120,72,0,.14),inset 0 1px 0 rgba(255,255,255,.7);border:1px solid var(--glass-border)}
-.wx-chat-avatar.wx-avatar-none,.wx-contact-avatar.wx-avatar-none,.avatar.avatar-none{background:transparent !important;border-color:transparent !important;box-shadow:none !important}
+/* 头像外框：角标/状态点挂在外框上，不被头像的 overflow:hidden 裁掉 */
+.wx-avatar-wrap{position:relative;flex:0 0 40px;width:40px;height:40px}
+.wx-mobile .wx-mob-chat-row .wx-avatar-wrap{flex-basis:44px;width:44px;height:44px}
+.wx-contact-avatar-wrap{position:relative;flex:0 0 34px;width:34px;height:34px}
 .group-hdr-menu .direct-hdr-menu-members{max-height:52vh;overflow-y:auto;display:flex;flex-direction:column;gap:2px}
 .group-hdr-menu .direct-hdr-menu-back{color:var(--text-muted);font-weight:600}
 .wx-avatar-img,.avatar-photo{width:100%;height:100%;object-fit:cover;display:block}

@@ -2832,8 +2832,10 @@ function renderDesktopChatsTab(state: ManagerSnapshot, query: string): string {
       timeMs: lastTs,
       html: `
         <div class="wx-chat-row ${active ? "active" : ""} ${pinned ? "pinned" : ""}" data-select-group-id="${escapeHtml(g.id)}">
-          <div class="wx-chat-avatar wx-group-avatar-wrap">
-            ${renderGroupAvatarGrid(state, g)}
+          <div class="wx-avatar-wrap">
+            <div class="wx-chat-avatar wx-group-avatar-wrap">
+              ${renderGroupAvatarGrid(state, g)}
+            </div>
             ${unread > 0 ? renderUnreadBadgeHtml(unread) : needsAuth ? `<span class="wx-presence-dot offline" title="${tHtml("部分成员需重新认证")}">!</span>` : ""}
           </div>
           <div class="wx-chat-body">
@@ -2904,12 +2906,14 @@ function renderDesktopChatsTab(state: ManagerSnapshot, query: string): string {
       timeMs,
       html: `
         <div class="wx-chat-row ${active ? "active" : ""} ${switching ? "switching" : ""} ${pinned ? "pinned" : ""} ${presence.state === "limited" ? "is-limited" : ""}" data-provider-id="${escapeHtml(acc.providerId)}" data-switch-uuid="${escapeHtml(acc.uuid)}">
-          <div class="wx-chat-avatar ${isAlertSub ? "warn" : ""} ${resolveAccountAvatarUrl(acc) ? "" : "wx-avatar-none"}">
-            ${(() => {
-              const av = resolveAccountAvatarUrl(acc);
-              return av ? `<img src="${escapeHtml(av)}" alt="" class="wx-avatar-img" />` : "";
-            })()}
-            <span class="wx-micro-badge">${renderProviderLogo(prov, "wx-micro-logo")}</span>
+          <div class="wx-avatar-wrap">
+            <div class="wx-chat-avatar ${isAlertSub ? "warn" : ""}">
+              ${(() => {
+                const av = resolveAccountAvatarUrl(acc);
+                return av ? `<img src="${escapeHtml(av)}" alt="" class="wx-avatar-img" />` : `<span>${escapeHtml(avatarLetter(localizeAccountAlias(acc.alias)))}</span>`;
+              })()}
+              <span class="wx-micro-badge">${renderProviderLogo(prov, "wx-micro-logo")}</span>
+            </div>
             ${unread > 0 ? renderUnreadBadgeHtml(unread) : renderPresencePip(presence)}
           </div>
           <div class="wx-chat-body">
@@ -3129,11 +3133,13 @@ function renderDesktopContactsTab(
                             ].filter(Boolean);
                             return `
                               <div class="wx-contact-row account-row ${active ? "active" : ""} ${switching ? "switching" : ""} ${presence.state === "limited" ? "is-limited" : ""}" data-provider-id="${escapeHtml(acc.providerId)}" data-switch-uuid="${escapeHtml(acc.uuid)}" ${isSelectedProv && canReorder ? `draggable="true"` : ""}>
-                                <div class="wx-contact-avatar ${isAlertSub ? "warn" : ""} ${resolveAccountAvatarUrl(acc) ? "" : "wx-avatar-none"}">
-                                  ${(() => {
-                                    const av = resolveAccountAvatarUrl(acc);
-                                    return av ? `<img src="${escapeHtml(av)}" alt="" class="wx-avatar-img" />` : "";
-                                  })()}
+                                <div class="wx-contact-avatar-wrap">
+                                  <div class="wx-contact-avatar ${isAlertSub ? "warn" : ""}">
+                                    ${(() => {
+                                      const av = resolveAccountAvatarUrl(acc);
+                                      return av ? `<img src="${escapeHtml(av)}" alt="" class="wx-avatar-img" />` : `<span>${escapeHtml(avatarLetter(localizeAccountAlias(acc.alias)))}</span>`;
+                                    })()}
+                                  </div>
                                   ${renderPresencePip(presence)}
                                 </div>
                                 <div class="wx-contact-meta">
@@ -3356,7 +3362,7 @@ function renderDesktopPoolsTab(state: ManagerSnapshot, query: string): string {
                  .map(
                    (a) => `
                  <div class="wx-contact-row" data-provider-id="${escapeHtml(a.providerId)}" data-switch-uuid="${escapeHtml(a.uuid)}">
-                   <div class="wx-contact-avatar wx-avatar-none"></div>
+                   <div class="wx-contact-avatar">${escapeHtml(avatarLetter(a.alias))}</div>
                    <div class="wx-contact-meta">
                      <div class="wx-contact-name">${escapeHtml(a.alias)}</div>
                      <div class="wx-contact-sub">${escapeHtml(a.proxyUrl || "")}</div>
@@ -4039,6 +4045,17 @@ function resolveAccountAvatarUrl(
   return undefined;
 }
 
+function avatarLetter(name: string): string {
+  const c = (name ?? "").trim().charAt(0);
+  return c || "?";
+}
+
+function avatarProviderClass(providerId: string | undefined): string {
+  return providerId === "muse" || providerId === "cue" || providerId === "hark" || providerId === "xiaodou"
+    ? providerId
+    : "pending-identity";
+}
+
 function renderMemberAvatarNode(
   _state: ManagerSnapshot,
   acc: AccountRecord | undefined,
@@ -4055,7 +4072,8 @@ function renderMemberAvatarNode(
   if (avUrl) {
     return `<div class="avatar has-photo ${escapeHtml(extraClass)}"><img src="${escapeHtml(avUrl)}" class="avatar-photo" alt="" draggable="false" /></div>`;
   }
-  return `<div class="avatar avatar-none ${escapeHtml(extraClass)}" aria-hidden="true"></div>`;
+  const letterName = acc ? localizeAccountAlias(acc.alias) : _fallbackName;
+  return `<div class="avatar ${avatarProviderClass(acc?.providerId)} ${escapeHtml(extraClass)}">${escapeHtml(avatarLetter(letterName))}</div>`;
 }
 
 function effectiveSwitchingKey(state: ManagerSnapshot): AccountKey | null {
@@ -7432,7 +7450,7 @@ function renderAccountRowHtml(
   const resolvedAvatarUrl = resolveAccountAvatarUrl(acc);
   const avatarNodeHtml = resolvedAvatarUrl
     ? `<div class="avatar has-photo"><img src="${escapeHtml(resolvedAvatarUrl)}" class="avatar-photo" alt="" draggable="false" /></div>`
-    : `<div class="avatar avatar-none" aria-hidden="true"></div>`;
+    : `<div class="avatar ${avatarProviderClass(acc.providerId)}">${escapeHtml(avatarLetter(localizeAccountAlias(acc.alias)))}</div>`;
 
   const showManualAliasHint =
     !isLoggedOut &&
@@ -7586,8 +7604,10 @@ function renderMobileMessagesTab(state: ManagerSnapshot): string {
       rank: lastMsg ? 0 : 1,
       html: `
         <div class="wx-chat-row wx-mob-chat-row ${active ? "active" : ""}" data-select-group-id="${escapeHtml(g.id)}">
-          <div class="wx-chat-avatar wx-group-avatar-wrap">
-            ${renderGroupAvatarGrid(state, g)}
+          <div class="wx-avatar-wrap">
+            <div class="wx-chat-avatar wx-group-avatar-wrap">
+              ${renderGroupAvatarGrid(state, g)}
+            </div>
             ${unread > 0 ? renderUnreadBadgeHtml(unread) : hasNeedsAuth ? `<span class="wx-presence-dot offline" title="${tHtml("部分成员需重新认证")}">!</span>` : ""}
           </div>
           <div class="wx-chat-body">
@@ -7659,12 +7679,14 @@ function renderMobileMessagesTab(state: ManagerSnapshot): string {
       rank: lastMsg ? 0 : 2,
       html: `
         <div class="wx-chat-row wx-mob-chat-row ${active ? "active" : ""} ${switching ? "switching" : ""} ${presence.state === "limited" ? "is-limited" : ""}" data-provider-id="${escapeHtml(acc.providerId)}" data-switch-uuid="${escapeHtml(acc.uuid)}">
-          <div class="wx-chat-avatar ${isAlertSub ? "warn" : ""} ${resolveAccountAvatarUrl(acc) ? "" : "wx-avatar-none"}">
-            ${(() => {
-              const av = resolveAccountAvatarUrl(acc);
-              return av ? `<img src="${escapeHtml(av)}" alt="" class="wx-avatar-img" draggable="false" />` : "";
-            })()}
-            <span class="wx-micro-badge">${renderProviderLogo(prov, "wx-micro-logo")}</span>
+          <div class="wx-avatar-wrap">
+            <div class="wx-chat-avatar ${isAlertSub ? "warn" : ""}">
+              ${(() => {
+                const av = resolveAccountAvatarUrl(acc);
+                return av ? `<img src="${escapeHtml(av)}" alt="" class="wx-avatar-img" draggable="false" />` : `<span>${escapeHtml(avatarLetter(localizeAccountAlias(acc.alias)))}</span>`;
+              })()}
+              <span class="wx-micro-badge">${renderProviderLogo(prov, "wx-micro-logo")}</span>
+            </div>
             ${unread > 0 ? renderUnreadBadgeHtml(unread) : renderPresencePip(presence)}
           </div>
           <div class="wx-chat-body">
