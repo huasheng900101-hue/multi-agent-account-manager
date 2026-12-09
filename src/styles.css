@@ -11618,6 +11618,19 @@ button:active{transform:scale(.96)}
 /* ---- 悬浮胶囊去毛玻璃防闪：滑动时 backdrop-filter 会闪，改实色半透明（发送按钮除外，保持橙色） ---- */
 .mobile-shell .inline-modal.direct-fullscreen-overlay .wx-float-btn,
 .mobile-shell .inline-modal.direct-fullscreen-overlay .wx-float-title,
+/* Chat attach buttons: same visible light-grey circle in direct + group chat */
+.mobile-shell .inline-modal.direct-fullscreen-overlay .direct-attach-btn,
+.mobile-shell .group-chat-stage .direct-attach-btn{
+  background:#f2f2f7 !important;
+  border:1px solid rgba(0,0,0,.12) !important;
+  backdrop-filter:none !important;
+  -webkit-backdrop-filter:none !important;
+}
+:root[data-theme="dark"] .mobile-shell .inline-modal.direct-fullscreen-overlay .direct-attach-btn,
+:root[data-theme="dark"] .mobile-shell .group-chat-stage .direct-attach-btn{
+  background:rgba(38,38,42,.88) !important;
+  border:1px solid rgba(255,255,255,.16) !important;
+}
 .mobile-shell .inline-modal.direct-fullscreen-overlay .direct-attach-btn,
 .mobile-shell .group-chat-stage .wx-float-btn,
 .mobile-shell .group-chat-stage .wx-float-title,
@@ -11663,7 +11676,7 @@ button:active{transform:scale(.96)}
 .mobile-shell .inline-modal.direct-fullscreen-overlay .group-composer,
 .mobile-shell .inline-modal.direct-fullscreen-overlay .cue-direct-composer,
 .mobile-shell .inline-modal.direct-fullscreen-overlay .direct-composer{
-  padding:0 12px calc(2px + env(safe-area-inset-bottom,0px)) !important;
+  padding:2px 0 0 !important;
 }
 /* ---- 群聊/直接聊天顶部灰边：stage 背景是 #f7f9fc 浅灰，状态栏那块露出来就是灰边，改纯白 ---- */
 .mobile-shell .group-chat-stage,
