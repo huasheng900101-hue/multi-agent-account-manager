@@ -11706,6 +11706,17 @@ button:active{transform:scale(.96)}
 :root[data-theme="dark"] .mobile-shell .direct-chat-stage{
   background:#0f141f !important;
 }
+/* ---- 群聊顶部要跟协议聊天一样：stage 改成全屏 fixed 盖住状态栏区，顶栏悬浮在聊天内容上，下面能看到聊天界面 ---- */
+.mobile-shell .group-chat-stage{
+  position:fixed !important;
+  top:0 !important;left:0 !important;right:0 !important;bottom:0 !important;
+  height:100dvh !important;max-height:100dvh !important;
+  z-index:80 !important;
+  background:#ffffff !important;
+}
+:root[data-theme="dark"] .mobile-shell .group-chat-stage{
+  background:#0f141f !important;
+}
 /* ---- 顶部灰边还在：灰的不是 stage，是 stage 上面状态栏安全区露出来的 mobile-shell/body（#f7f9fc），整层改纯白 ---- */
 .wx-mobile .mobile-shell,
 .wx-mobile .mobile-im-shell{
