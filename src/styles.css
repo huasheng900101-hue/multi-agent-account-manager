@@ -4373,19 +4373,19 @@ body,
 .group-at-quick-row {
   display: flex;
   gap: 6px;
-  padding: 2px 0 0;
+  padding: 4px 0 6px;
 }
 
 .group-at-quick-chip {
   flex: 1 1 0;
   min-width: 0;
-  height: 28px;
+  height: 36px;
   padding: 0 8px;
   border-radius: 999px;
   border: 1px solid var(--border-strong);
   background: var(--stage-bg);
   color: var(--text-main);
-  font-size: 12px;
+  font-size: 13px;
   font-family: inherit;
   white-space: nowrap;
   overflow: hidden;
