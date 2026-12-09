@@ -11655,7 +11655,7 @@ button:active{transform:scale(.96)}
 }
 .mobile-shell .group-chat-stage .group-messages{
   padding-top:calc(env(safe-area-inset-top,0px) + 56px) !important;
-  padding-bottom:calc(env(safe-area-inset-bottom,0px) + 76px) !important;
+  padding-bottom:calc(env(safe-area-inset-bottom,0px) + 126px) !important;
 }
 
 /* ---- 悬浮胶囊去毛玻璃防闪：滑动时 backdrop-filter 会闪，改实色半透明（发送按钮除外，保持橙色） ---- */
