@@ -11706,6 +11706,15 @@ button:active{transform:scale(.96)}
 :root[data-theme="dark"] .mobile-shell .direct-chat-stage{
   background:#0f141f !important;
 }
+/* ---- 顶部灰边还在：灰的不是 stage，是 stage 上面状态栏安全区露出来的 mobile-shell/body（#f7f9fc），整层改纯白 ---- */
+.wx-mobile .mobile-shell,
+.wx-mobile .mobile-im-shell{
+  background:#ffffff !important;
+}
+:root[data-theme="dark"] .wx-mobile .mobile-shell,
+:root[data-theme="dark"] .wx-mobile .mobile-im-shell{
+  background:#0f141f !important;
+}
 /* ---- 输入框去毛玻璃，改半透明实心（四个胶囊各自独立，不连成一片） ---- */
 /* ---- 输入框在纯白底上看不见：改浅灰底 + 可见灰边 ---- */
 .group-composer .group-chat-input,.wx-mobile .group-chat-input{background:#f2f2f7 !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important;border:1px solid rgba(0,0,0,.12) !important;border-radius:999px !important;box-shadow:none !important}
