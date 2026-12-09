@@ -1520,7 +1520,8 @@ let directHdrMenuOpen = false;
 let mobileQuotaSyncing = false;
 let mobileContactQuery = "";
 let mobileMessagesQuery = "";
-let mobileGroupToolsOpen = false;
+let mobileGroupMenuOpen = false;
+let mobileGroupMembersOpen = false;
 const MOBILE_COLLAPSED_GROUPS_KEY = "maam.mobile.collapsedGroups";
 const DESKTOP_COLLAPSED_GROUPS_KEY = "maam.desktop.collapsedGroups";
 const DESKTOP_PINNED_IDS_KEY = "maam.desktop.pinnedIds";
@@ -2903,10 +2904,10 @@ function renderDesktopChatsTab(state: ManagerSnapshot, query: string): string {
       timeMs,
       html: `
         <div class="wx-chat-row ${active ? "active" : ""} ${switching ? "switching" : ""} ${pinned ? "pinned" : ""} ${presence.state === "limited" ? "is-limited" : ""}" data-provider-id="${escapeHtml(acc.providerId)}" data-switch-uuid="${escapeHtml(acc.uuid)}">
-          <div class="wx-chat-avatar ${isAlertSub ? "warn" : ""}">
+          <div class="wx-chat-avatar ${isAlertSub ? "warn" : ""} ${resolveAccountAvatarUrl(acc) ? "" : "wx-avatar-none"}">
             ${(() => {
               const av = resolveAccountAvatarUrl(acc);
-              return av ? `<img src="${escapeHtml(av)}" alt="" class="wx-avatar-img" />` : `<span>${escapeHtml(computeAvatarText(acc))}</span>`;
+              return av ? `<img src="${escapeHtml(av)}" alt="" class="wx-avatar-img" />` : "";
             })()}
             <span class="wx-micro-badge">${renderProviderLogo(prov, "wx-micro-logo")}</span>
             ${unread > 0 ? renderUnreadBadgeHtml(unread) : renderPresencePip(presence)}
@@ -3128,10 +3129,10 @@ function renderDesktopContactsTab(
                             ].filter(Boolean);
                             return `
                               <div class="wx-contact-row account-row ${active ? "active" : ""} ${switching ? "switching" : ""} ${presence.state === "limited" ? "is-limited" : ""}" data-provider-id="${escapeHtml(acc.providerId)}" data-switch-uuid="${escapeHtml(acc.uuid)}" ${isSelectedProv && canReorder ? `draggable="true"` : ""}>
-                                <div class="wx-contact-avatar ${isAlertSub ? "warn" : ""}">
+                                <div class="wx-contact-avatar ${isAlertSub ? "warn" : ""} ${resolveAccountAvatarUrl(acc) ? "" : "wx-avatar-none"}">
                                   ${(() => {
                                     const av = resolveAccountAvatarUrl(acc);
-                                    return av ? `<img src="${escapeHtml(av)}" alt="" class="wx-avatar-img" />` : `<span>${escapeHtml(computeAvatarText(acc))}</span>`;
+                                    return av ? `<img src="${escapeHtml(av)}" alt="" class="wx-avatar-img" />` : "";
                                   })()}
                                   ${renderPresencePip(presence)}
                                 </div>
@@ -3355,7 +3356,7 @@ function renderDesktopPoolsTab(state: ManagerSnapshot, query: string): string {
                  .map(
                    (a) => `
                  <div class="wx-contact-row" data-provider-id="${escapeHtml(a.providerId)}" data-switch-uuid="${escapeHtml(a.uuid)}">
-                   <div class="wx-contact-avatar"><span>${escapeHtml(computeAvatarText(a))}</span></div>
+                   <div class="wx-contact-avatar wx-avatar-none"></div>
                    <div class="wx-contact-meta">
                      <div class="wx-contact-name">${escapeHtml(a.alias)}</div>
                      <div class="wx-contact-sub">${escapeHtml(a.proxyUrl || "")}</div>
@@ -4041,7 +4042,7 @@ function resolveAccountAvatarUrl(
 function renderMemberAvatarNode(
   _state: ManagerSnapshot,
   acc: AccountRecord | undefined,
-  fallbackName: string,
+  _fallbackName: string,
   extraClass = "",
   externalKind?: ExternalAgentKind
 ): string {
@@ -4054,9 +4055,7 @@ function renderMemberAvatarNode(
   if (avUrl) {
     return `<div class="avatar has-photo ${escapeHtml(extraClass)}"><img src="${escapeHtml(avUrl)}" class="avatar-photo" alt="" draggable="false" /></div>`;
   }
-  const cls = acc ? acc.providerId : "custom";
-  const initial = Array.from((acc?.alias || fallbackName).trim())[0]?.toUpperCase() || "#";
-  return `<div class="avatar ${cls} ${escapeHtml(extraClass)}">${escapeHtml(initial)}</div>`;
+  return `<div class="avatar avatar-none ${escapeHtml(extraClass)}" aria-hidden="true"></div>`;
 }
 
 function effectiveSwitchingKey(state: ManagerSnapshot): AccountKey | null {
@@ -4091,15 +4090,6 @@ function renderCategoryIcon(
   }
   const initial = Array.from(cat.label.trim())[0]?.toUpperCase() || "A";
   return `<span class="group-provider-tag">${escapeHtml(initial)}</span>`;
-}
-
-function computeAvatarText(acc: AccountRecord): string {
-  if (acc.autoAlias) {
-    return "@";
-  }
-  const clean = acc.alias.trim();
-  const first = Array.from(clean)[0];
-  return first ? first.toUpperCase() : "#";
 }
 
 function splitQuotaValue(raw: string): { main: string; note: string | null } {
@@ -7332,7 +7322,6 @@ function renderAccountRowHtml(
   const switchingKey = effectiveSwitchingKey(state);
   const switching = isSameKey(switchingKey, acc);
   const active = !switching && isSameKey(state.activeAccount, acc);
-  const avatarText = computeAvatarText(acc);
   const isLoggedOut = acc.authState === "logged_out";
   const pageError = isLoggedOut ? null : findAccountPageError(state, acc);
   const hasPageError = Boolean(pageError);
@@ -7440,15 +7429,10 @@ function renderAccountRowHtml(
     .filter(Boolean)
     .join(" ");
 
-  const avatarClass = [
-    "avatar",
-    acc.autoAlias ? "pending-identity" : acc.providerId,
-  ].join(" ");
-
   const resolvedAvatarUrl = resolveAccountAvatarUrl(acc);
   const avatarNodeHtml = resolvedAvatarUrl
     ? `<div class="avatar has-photo"><img src="${escapeHtml(resolvedAvatarUrl)}" class="avatar-photo" alt="" draggable="false" /></div>`
-    : `<div class="${avatarClass}">${escapeHtml(avatarText)}</div>`;
+    : `<div class="avatar avatar-none" aria-hidden="true"></div>`;
 
   const showManualAliasHint =
     !isLoggedOut &&
@@ -7675,10 +7659,10 @@ function renderMobileMessagesTab(state: ManagerSnapshot): string {
       rank: lastMsg ? 0 : 2,
       html: `
         <div class="wx-chat-row wx-mob-chat-row ${active ? "active" : ""} ${switching ? "switching" : ""} ${presence.state === "limited" ? "is-limited" : ""}" data-provider-id="${escapeHtml(acc.providerId)}" data-switch-uuid="${escapeHtml(acc.uuid)}">
-          <div class="wx-chat-avatar ${isAlertSub ? "warn" : ""}">
+          <div class="wx-chat-avatar ${isAlertSub ? "warn" : ""} ${resolveAccountAvatarUrl(acc) ? "" : "wx-avatar-none"}">
             ${(() => {
               const av = resolveAccountAvatarUrl(acc);
-              return av ? `<img src="${escapeHtml(av)}" alt="" class="wx-avatar-img" draggable="false" />` : `<span>${escapeHtml(computeAvatarText(acc))}</span>`;
+              return av ? `<img src="${escapeHtml(av)}" alt="" class="wx-avatar-img" draggable="false" />` : "";
             })()}
             <span class="wx-micro-badge">${renderProviderLogo(prov, "wx-micro-logo")}</span>
             ${unread > 0 ? renderUnreadBadgeHtml(unread) : renderPresencePip(presence)}
@@ -10235,68 +10219,50 @@ function renderGroupRightStage(state: ManagerSnapshot): string {
         </div>
         <div class="wx-mob-group-right">
           <button id="group-search-toggle-btn" class="wx-hdr-btn icon-only wx-float-btn ${groupSearchOpen ? "active" : ""}" type="button" title="${tHtml("搜索群聊消息")}">${ICON_SEARCH}</button>
-          <button id="mobile-group-tools-toggle-btn" class="wx-hdr-btn icon-only wx-float-btn ${mobileGroupToolsOpen ? "active" : ""}" type="button" title="${tHtml("群成员与工具")}">${ICON_MORE_DOTS}</button>
+          <button id="mobile-group-tools-toggle-btn" class="wx-hdr-btn icon-only wx-float-btn ${mobileGroupMenuOpen ? "active" : ""}" type="button" title="${tHtml("群成员与工具")}">${ICON_MORE_DOTS}</button>
         </div>
       </div>
       ${
-        mobileGroupToolsOpen
+        mobileGroupMenuOpen
           ? `
-        <div class="wx-mob-group-tools-drawer">
-          <div class="group-member-bar">
-            ${groupByMemberCategory(state, memberEntries)
-              .map(
-                (cat) => `
-                  <div class="member-category-group">
-                    <span class="member-category-badge" title="${escapeHtml(cat.label)}" aria-label="${escapeHtml(cat.label)}">${renderCategoryIcon(state, cat)}</span>
-                    ${cat.items
-                      .map((m) => {
-                        const chipAttrs = m.isExternal
-                          ? `data-open-ext-agent-id="${escapeHtml(m.key.uuid)}"`
-                          : `data-jump-provider="${escapeHtml(m.key.providerId)}" data-jump-uuid="${escapeHtml(m.key.uuid)}"`;
-                        const chipTitle = m.isExternal
-                          ? t("点击编辑「{0}」直连配置", escapeHtml(m.alias))
-                          : m.hasBinding
-                            ? t("已绑定群专属会话 · 点击进入「{0}」({1}) 页面", escapeHtml(m.alias), escapeHtml(cat.label))
-                            : t("点击进入「{0}」({1}) 原生会话页", escapeHtml(m.alias), escapeHtml(cat.label));
-                        return `
-                          <button
-                            class="group-member-chip ${m.isNeedsAuth ? "warn" : m.isBusy ? "busy" : m.loggedOut ? "offline" : m.warm ? "warm" : ""}"
-                            ${chipAttrs}
-                            title="${chipTitle}"
-                            type="button"
-                          >
-                            <span class="group-chip-dot"></span>
-                            <span class="group-chip-name">${escapeHtml(m.alias)}</span>
-                            ${m.hasBinding ? `<span class="group-chip-provider">${tHtml("会话")}</span>` : ""}
-                          </button>
-                        `;
-                      })
-                      .join("")}
-                  </div>
-                `
-              )
-              .join("")}
-          </div>
-          <div class="group-header-actions wx-mob-group-ops">
-            ${
-              newTopicConfirmGroupId === activeGroup.id
+        <div id="group-hdr-menu-backdrop" class="direct-hdr-menu-backdrop"></div>
+        <div class="direct-hdr-menu group-hdr-menu" role="menu">
+          ${
+            mobileGroupMembersOpen
+              ? `
+            <button class="direct-hdr-menu-item direct-hdr-menu-back" data-group-menu-back type="button"><span>‹ ${tHtml("群成员")}</span></button>
+            <div class="direct-hdr-menu-members">
+              ${groupByMemberCategory(state, memberEntries)
+                .map((cat) =>
+                  cat.items
+                    .map((m) => {
+                      const jumpAttrs = m.isExternal
+                        ? `data-open-ext-agent-id="${escapeHtml(m.key.uuid)}"`
+                        : `data-jump-provider="${escapeHtml(m.key.providerId)}" data-jump-uuid="${escapeHtml(m.key.uuid)}"`;
+                      return `<button class="direct-hdr-menu-item" ${jumpAttrs} type="button"><span>${escapeHtml(m.alias)}</span></button>`;
+                    })
+                    .join("")
+                )
+                .join("")}
+            </div>
+          `
+              : newTopicConfirmGroupId === activeGroup.id
                 ? `
-                  <div class="new-topic-confirm">
-                    <span class="new-topic-confirm-label">${tHtml("开启新话题：")}</span>
-                    <button id="group-new-topic-keep-btn" class="btn primary" type="button">${tHtml("保留共享上下文")}</button>
-                    <button id="group-new-topic-clean-btn" class="btn" type="button">${tHtml("全部清空")}</button>
-                    <button id="group-new-topic-cancel-btn" class="btn" type="button">${tHtml("取消")}</button>
-                  </div>
-                `
+            <div class="new-topic-confirm">
+              <span class="new-topic-confirm-label">${tHtml("开启新话题：")}</span>
+              <button id="group-new-topic-keep-btn" class="btn primary" type="button">${tHtml("保留共享上下文")}</button>
+              <button id="group-new-topic-clean-btn" class="btn" type="button">${tHtml("全部清空")}</button>
+              <button id="group-new-topic-cancel-btn" class="btn" type="button">${tHtml("取消")}</button>
+            </div>
+          `
                 : `
-                  
-                  <button id="group-new-topic-btn" class="btn" type="button">${tHtml("新话题")}</button>
-                  <button id="group-edit-members-btn" class="btn" type="button">${tHtml("编辑成员")}</button>
-                  <button id="group-export-md-btn" class="btn" type="button" ${activeGroup.messages.length === 0 ? "disabled" : ""}>${tHtml("导出")}</button>
-                  <button id="group-clear-msgs-btn" class="btn" type="button" ${activeGroup.messages.length === 0 ? "disabled" : ""}>${tHtml("清空")}</button>
-                `
-            }
-          </div>
+            <button class="direct-hdr-menu-item" data-group-menu-members type="button"><span>${tHtml("群成员")}</span></button>
+            <button id="group-new-topic-btn" class="direct-hdr-menu-item" type="button"><span>${tHtml("新话题")}</span></button>
+            <button id="group-edit-members-btn" class="direct-hdr-menu-item" type="button"><span>${tHtml("编辑成员")}</span></button>
+            <button id="group-export-md-btn" class="direct-hdr-menu-item" type="button" ${activeGroup.messages.length === 0 ? "disabled" : ""}><span>${tHtml("导出")}</span></button>
+            <button id="group-clear-msgs-btn" class="direct-hdr-menu-item" type="button" ${activeGroup.messages.length === 0 ? "disabled" : ""}><span>${tHtml("清空")}</span></button>
+          `
+          }
         </div>
       `
           : ""
@@ -10775,7 +10741,8 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
       mobileTab = next;
       mobileTabJustSwitched = true;
       mobileQuickMenuOpen = false;
-      mobileGroupToolsOpen = false;
+      mobileGroupMenuOpen = false;
+      mobileGroupMembersOpen = false;
       mobileGroupListOpen = true;
       render();
     });
@@ -10906,7 +10873,8 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
 
   // 群聊退出：返回按钮用 class 动画，侧滑用行内跟手动效，两者视觉一致。
   const exitGroupStage = (): void => {
-    mobileGroupToolsOpen = false;
+    mobileGroupMenuOpen = false;
+    mobileGroupMembersOpen = false;
     mobileGroupListOpen = true;
     render();
   };
@@ -11403,8 +11371,26 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
     exitGroupStage();
   });
 
-  document.querySelector("#mobile-group-tools-toggle-btn")?.addEventListener("click", () => {
-    mobileGroupToolsOpen = !mobileGroupToolsOpen;
+  document.querySelector("#mobile-group-tools-toggle-btn")?.addEventListener("click", (ev) => {
+    ev.stopPropagation();
+    mobileGroupMembersOpen = false;
+    mobileGroupMenuOpen = !mobileGroupMenuOpen;
+    rerenderPreservingScroll();
+  });
+
+  document.querySelector("#group-hdr-menu-backdrop")?.addEventListener("click", () => {
+    mobileGroupMenuOpen = false;
+    mobileGroupMembersOpen = false;
+    rerenderPreservingScroll();
+  });
+
+  document.querySelector("[data-group-menu-members]")?.addEventListener("click", () => {
+    mobileGroupMembersOpen = true;
+    rerenderPreservingScroll();
+  });
+
+  document.querySelector("[data-group-menu-back]")?.addEventListener("click", () => {
+    mobileGroupMembersOpen = false;
     rerenderPreservingScroll();
   });
 
@@ -11444,6 +11430,8 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
       const eid = btn.dataset.openExtAgentId;
       const ext = (state.externalAgents ?? []).find((a) => a.id === eid);
       if (ext) {
+        mobileGroupMenuOpen = false;
+        mobileGroupMembersOpen = false;
         await openExternalAgentsModal(ext);
       }
     });
@@ -11737,6 +11725,8 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
     const activeGroup = state.activeGroupId
       ? state.groupChats.find((g) => g.id === state.activeGroupId)
       : undefined;
+    mobileGroupMenuOpen = false;
+    mobileGroupMembersOpen = false;
     if (activeGroup) {
       await openEditGroupModal(activeGroup);
     }
@@ -11744,6 +11734,8 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
 
   document.querySelector("#group-clear-msgs-btn")?.addEventListener("click", async () => {
     if (!state.activeGroupId) return;
+    mobileGroupMenuOpen = false;
+    mobileGroupMembersOpen = false;
     await callCommand("clear_group_messages", { groupId: state.activeGroupId });
   });
 
@@ -11774,6 +11766,8 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
       ? state.groupChats.find((g) => g.id === state.activeGroupId)
       : undefined;
     if (!activeGroup) return;
+    mobileGroupMenuOpen = false;
+    mobileGroupMembersOpen = false;
     void exportConversationMarkdown(
       `${activeGroup.name}.md`,
       t("群聊：{0}", activeGroup.name),
@@ -11841,12 +11835,16 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
 
   document.querySelector("#group-new-topic-cancel-btn")?.addEventListener("click", () => {
     newTopicConfirmGroupId = null;
+    mobileGroupMenuOpen = false;
+    mobileGroupMembersOpen = false;
     rerenderPreservingScroll();
   });
 
   const startNewTopic = async (keepSharedContext: boolean) => {
     const gid = state.activeGroupId;
     newTopicConfirmGroupId = null;
+    mobileGroupMenuOpen = false;
+    mobileGroupMembersOpen = false;
     if (!gid) return;
     groupDrafts[gid] = "";
     groupTargets[gid] = [];

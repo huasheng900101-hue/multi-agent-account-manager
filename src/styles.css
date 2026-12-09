@@ -6177,6 +6177,7 @@ body,
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  background: var(--list-bg);
 }
 
 .mobile-im-header {
@@ -11379,7 +11380,7 @@ html,body,#app{overflow-x:hidden !important;max-width:100vw}
 .direct-hdr-menu .btn.danger-outline{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border:none !important;background:transparent !important;box-shadow:none !important;border-radius:8px;font-size:14px;color:#e5484d;text-align:left}
 .direct-hdr-menu .btn.danger-outline:active{background:rgba(229,72,77,.08)}
 .wx-mobile .direct-hdr-menu{background:#4c4c4c;border:none;box-shadow:0 10px 28px rgba(0,0,0,.28)}
-.wx-mobile .direct-hdr-menu-item{color:#fff}
+.wx-mobile .direct-hdr-menu-item{color:var(--text-main)}
 .wx-mobile .direct-hdr-menu-item:active{background:rgba(255,255,255,.12)}
 .wx-mobile .direct-hdr-menu .btn.danger-outline{color:#ff6b6b}
 /* ---- 0.7.7 Cue 角色栏：输入框上方、与输入同宽、全文 9px ---- */
@@ -11401,13 +11402,14 @@ html,body,#app{overflow-x:hidden !important;max-width:100vw}
 /* ---- 动画：按压反馈、平滑滚动、切 tab 淡入 ---- */
 .mobile-im-scroll{scroll-behavior:smooth}
 button{transition:transform .16s ease,background-color .16s ease,opacity .16s ease}
+*,*::before,*::after{-webkit-tap-highlight-color:transparent}
 button:active{transform:scale(.96)}
 .wx-mob-chat-row,.qq-section-body .account-row,.qq-section-body .group-row{transition:transform .16s ease,background-color .16s ease,opacity .16s ease}
 .wx-mob-chat-row:active,.qq-section-body .account-row:active,.qq-section-body .group-row:active{transform:scale(.985);opacity:.88}
 .wx-chat-filter-pill{transition:background-color .2s ease,color .2s ease,transform .16s ease}
 .wx-chat-filter-pill:active{transform:scale(.95)}
 .mobile-im-body.mob-tab-enter{animation:mob-tab-in .28s ease both}
-@keyframes mob-tab-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes mob-tab-in{from{transform:translateY(8px)}to{transform:none}}
 
 /* ---- 我的页 / 设置 / 额度看板卡片 ---- */
 .me-profile-card,.me-section{margin:10px 16px !important;border-radius:18px !important;background:var(--glass-bg) !important;backdrop-filter:blur(20px) saturate(1.8);-webkit-backdrop-filter:blur(20px) saturate(1.8);border:1px solid var(--glass-border) !important;box-shadow:var(--glass-shadow)}
@@ -11416,6 +11418,9 @@ button:active{transform:scale(.96)}
 
 /* ---- 头像圆角 ---- */
 .wx-chat-avatar,.wx-contact-avatar,.avatar,.wx-drawer-grid-avatar{border-radius:16px !important;overflow:hidden;box-shadow:0 4px 14px rgba(120,72,0,.14),inset 0 1px 0 rgba(255,255,255,.7);border:1px solid var(--glass-border)}
+.wx-chat-avatar.wx-avatar-none,.wx-contact-avatar.wx-avatar-none,.avatar.avatar-none{background:transparent !important;border-color:transparent !important;box-shadow:none !important}
+.group-hdr-menu .direct-hdr-menu-members{max-height:52vh;overflow-y:auto;display:flex;flex-direction:column;gap:2px}
+.group-hdr-menu .direct-hdr-menu-back{color:var(--text-muted);font-weight:600}
 .wx-avatar-img,.avatar-photo{width:100%;height:100%;object-fit:cover;display:block}
 .wx-group-avatar-wrap{display:block !important;position:relative;padding:2px;background:rgba(255,255,255,.5)}
 .wx-group-grid.count-1{grid-template-columns:1fr;grid-template-rows:1fr}
@@ -11569,7 +11574,7 @@ button:active{transform:scale(.96)}
 }
 .mobile-shell .group-chat-stage .wx-mob-group-header .wx-float-toprow{
   display:flex !important;align-items:center !important;justify-content:space-between !important;gap:8px !important;
-  background:transparent !important;
+  background:transparent !important;position:relative !important;
 }
 .mobile-shell .group-chat-stage .wx-mob-group-header .wx-mob-group-left{
   display:flex !important;align-items:center !important;gap:8px !important;min-width:0 !important;
