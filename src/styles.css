@@ -11640,6 +11640,25 @@ button:active{transform:scale(.96)}
   -webkit-backdrop-filter:none !important;
   background:rgba(255,255,255,.88) !important;
 }
+/* Floating capsules need a visible edge on white, or they read as bare icons */
+.mobile-shell .inline-modal.direct-fullscreen-overlay .wx-float-btn,
+.mobile-shell .inline-modal.direct-fullscreen-overlay .wx-float-title,
+.mobile-shell .inline-modal.direct-fullscreen-overlay .direct-hdr-menu,
+.mobile-shell .group-chat-stage .wx-float-btn,
+.mobile-shell .group-chat-stage .wx-float-title,
+.mobile-shell .group-chat-stage .direct-hdr-menu{
+  border:1px solid rgba(0,0,0,.12) !important;
+  box-shadow:0 2px 12px rgba(0,0,0,.08) !important;
+}
+:root[data-theme="dark"] .mobile-shell .inline-modal.direct-fullscreen-overlay .wx-float-btn,
+:root[data-theme="dark"] .mobile-shell .inline-modal.direct-fullscreen-overlay .wx-float-title,
+:root[data-theme="dark"] .mobile-shell .inline-modal.direct-fullscreen-overlay .direct-hdr-menu,
+:root[data-theme="dark"] .mobile-shell .group-chat-stage .wx-float-btn,
+:root[data-theme="dark"] .mobile-shell .group-chat-stage .wx-float-title,
+:root[data-theme="dark"] .mobile-shell .group-chat-stage .direct-hdr-menu{
+  border:1px solid rgba(255,255,255,.16) !important;
+  box-shadow:0 2px 12px rgba(0,0,0,.30) !important;
+}
 :root[data-theme="dark"] .mobile-shell .inline-modal.direct-fullscreen-overlay .wx-float-btn,
 :root[data-theme="dark"] .mobile-shell .inline-modal.direct-fullscreen-overlay .wx-float-title,
 :root[data-theme="dark"] .mobile-shell .inline-modal.direct-fullscreen-overlay .direct-attach-btn,
