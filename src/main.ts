@@ -9886,7 +9886,7 @@ function renderGroupRightStage(state: ManagerSnapshot): string {
     maxRelayHops,
     selectedAutoChannels
   );
-  // Quick @ row above the input: first 5 mentionable members as one-tap chips.
+  // Quick @ row above the input: @所有人 first, then the first 5 mentionable members — 6 one-tap chips.
   const atQuickMembers = memberEntries
     .filter((m) => !m.loggedOut)
     .slice(0, 5)
@@ -9898,15 +9898,13 @@ function renderGroupRightStage(state: ManagerSnapshot): string {
         memberEntries
       ),
     }));
-  const atQuickRowHtml =
-    atQuickMembers.length > 0
-      ? `<div class="group-at-quick-row">${atQuickMembers
-          .map(
-            (m) =>
-              `<button class="group-at-quick-chip" data-at-quick-label="${escapeHtml(m.label)}" type="button">@${escapeHtml(m.label)}</button>`
-          )
-          .join("")}</div>`
-      : "";
+  const atQuickChips = [{ label: "所有人" }, ...atQuickMembers];
+  const atQuickRowHtml = `<div class="group-at-quick-row">${atQuickChips
+    .map(
+      (m) =>
+        `<button class="group-at-quick-chip" data-at-quick-label="${escapeHtml(m.label)}" type="button">@${escapeHtml(m.label)}</button>`
+    )
+    .join("")}</div>`;
   const knowledgeCount =
     (activeGroup.sharedContext?.trim() ? 1 : 0) +
     (activeGroup.sharedSkills ?? []).filter((s) => s.enabled).length; void knowledgeCount;
