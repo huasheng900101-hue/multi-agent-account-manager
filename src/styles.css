@@ -11288,6 +11288,9 @@ body.wx-col-resizing * {
 
 /* 纯白底（像 Muse） */
 body{background:#fff !important;background-attachment:fixed !important}
+/* 顶部状态栏区域也要纯白：:root/#app 的 #ededed 会从安全区露出来，0.7.19 只改了 body 不够 */
+:root[data-platform="ios"]:not([data-theme="dark"]),:root[data-platform="ios"]:not([data-theme="dark"]) body,:root[data-platform="ios"]:not([data-theme="dark"]) #app{background:#fff !important}
+:root[data-platform="ios"]:not([data-theme="dark"]) .wx-mobile{background:#fff !important}
 :root[data-theme="dark"] body{background:linear-gradient(180deg,#1c1a21 0%,#29222b 100%) fixed !important}
 /* 消息页顶部一律纯白，兜底顶部灰边；深色模式恢复透明 */
 .mobile-shell,.mobile-im-shell,.mobile-im-body,.mobile-im-header{background:#fff !important}

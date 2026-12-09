@@ -651,6 +651,9 @@ final class AccountWebViewController: UIViewController, WKNavigationDelegate, WK
     }
 
     let wv = WKWebView(frame: .zero, configuration: config)
+    // 顶部状态栏区域兜底：webview 底色跟随系统（浅色白、深色黑），不让原生灰底从安全区露出来
+    wv.backgroundColor = .systemBackground
+    wv.isOpaque = true
     wv.navigationDelegate = self
     wv.uiDelegate = self
     wv.allowsBackForwardNavigationGestures = true
@@ -920,6 +923,8 @@ final class AccountWebViewController: UIViewController, WKNavigationDelegate, WK
       )
     }
     let popup = WKWebView(frame: .zero, configuration: configuration)
+    popup.backgroundColor = .systemBackground
+    popup.isOpaque = true
     popup.navigationDelegate = self
     popup.uiDelegate = self
     popup.customUserAgent = Self.safariUserAgent
