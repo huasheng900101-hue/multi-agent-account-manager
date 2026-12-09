@@ -4370,6 +4370,35 @@ body,
   gap: 10px;
 }
 
+.group-at-quick-row {
+  display: flex;
+  gap: 6px;
+  padding: 2px 0 0;
+}
+
+.group-at-quick-chip {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--stage-bg);
+  color: var(--text-main);
+  font-size: 12px;
+  font-family: inherit;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  flex-shrink: 1;
+}
+
+.group-at-quick-chip:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
 .group-chat-input {
   flex: 1;
   min-height: 44px;

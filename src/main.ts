@@ -9886,6 +9886,27 @@ function renderGroupRightStage(state: ManagerSnapshot): string {
     maxRelayHops,
     selectedAutoChannels
   );
+  // Quick @ row above the input: first 5 mentionable members as one-tap chips.
+  const atQuickMembers = memberEntries
+    .filter((m) => !m.loggedOut)
+    .slice(0, 5)
+    .map((m) => ({
+      label: formatDisambiguatedMentionLabel(
+        m.alias,
+        m.providerShort ?? "",
+        m.key.uuid,
+        memberEntries
+      ),
+    }));
+  const atQuickRowHtml =
+    atQuickMembers.length > 0
+      ? `<div class="group-at-quick-row">${atQuickMembers
+          .map(
+            (m) =>
+              `<button class="group-at-quick-chip" data-at-quick-label="${escapeHtml(m.label)}" type="button">@${escapeHtml(m.label)}</button>`
+          )
+          .join("")}</div>`
+      : "";
   const knowledgeCount =
     (activeGroup.sharedContext?.trim() ? 1 : 0) +
     (activeGroup.sharedSkills ?? []).filter((s) => s.enabled).length; void knowledgeCount;
@@ -10432,6 +10453,7 @@ function renderGroupRightStage(state: ManagerSnapshot): string {
               .join("")}</div>`;
           })()}
           <input id="group-file-input" type="file" multiple hidden />
+          ${atQuickRowHtml}
           <div class="group-input-row">
             <button id="group-attach-btn" class="btn direct-attach-btn" type="button" title="${tHtml("添加图片、视频或文件（支持拖拽与粘贴，单次最多 3 个，单文件 ≤ 20MB）")}" ${groupSending ? "disabled" : ""}>+</button>
             <button id="group-note-btn" class="btn direct-attach-btn" type="button" title="${tHtml("从笔记本引用内容")}">${ICON_NOTEBOOK_SM}</button>
@@ -16939,6 +16961,24 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
   });
   document.querySelector("#group-at-btn")?.addEventListener("click", () => {
     insertAtInto(document.querySelector<HTMLTextAreaElement>("#group-chat-input"));
+  });
+  // Quick @ row: tap a member chip to insert @alias into the group input.
+  document.querySelectorAll<HTMLButtonElement>(".group-at-quick-chip").forEach((chip) => {
+    chip.addEventListener("mousedown", (ev) => {
+      ev.preventDefault();
+      const input = document.querySelector<HTMLTextAreaElement>("#group-chat-input");
+      if (!input) return;
+      const label = chip.dataset.atQuickLabel ?? "";
+      if (!label) return;
+      const start = input.selectionStart ?? input.value.length;
+      const end = input.selectionEnd ?? input.value.length;
+      const inserted = `@${label} `;
+      input.value = input.value.slice(0, start) + inserted + input.value.slice(end);
+      input.focus();
+      const nextCursor = start + inserted.length;
+      input.setSelectionRange(nextCursor, nextCursor);
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
   });
   document.querySelector("#open-notes-mobile-btn")?.addEventListener("click", () => {
     if (modal.kind !== "none") return;
