@@ -3051,6 +3051,78 @@ fn history_entry_role(entry: &Value) -> String {
   }
 }
 
+/// 判断一个 JSON 对象是否像一条聊天事件（user/assistant 消息）。
+fn looks_like_chat_event(e: &Value) -> bool {
+  let payload = e.get("payload").unwrap_or(e);
+  if let Some(r) = e
+    .get("role")
+    .or_else(|| payload.get("role"))
+    .and_then(|v| v.as_str())
+  {
+    let r = r.trim().to_ascii_lowercase();
+    if r == "user" || r == "assistant" {
+      return true;
+    }
+  }
+  if let Some(t) = e
+    .get("event")
+    .or_else(|| e.get("type"))
+    .or_else(|| payload.get("type"))
+    .and_then(|v| v.as_str())
+  {
+    let t = t.trim().to_ascii_lowercase();
+    if t.ends_with(".user") || t.ends_with(".assistant") || t == "message" {
+      return true;
+    }
+  }
+  if e.get("payload").is_some()
+    && (payload.get("content").is_some()
+      || payload.get("display_text").is_some()
+      || payload.get("message_id").is_some())
+  {
+    return true;
+  }
+  false
+}
+
+/// 在 chat.history 的返回里找聊天事件数组。
+/// 服务端的实际包法未经实测（0.7.33 真机上报“返回格式无法识别”，
+/// 说明既不是 data.chat_events，也不是 messages/items 或顶层数组），
+/// 所以先试常见键，再递归找第一个“像聊天事件”的数组，宁可多找也不硬猜一个键。
+fn find_chat_events_array<'a>(val: &'a Value) -> Option<&'a Vec<Value>> {
+  if let Some(arr) = val.as_array() {
+    if arr.iter().any(looks_like_chat_event) {
+      return Some(arr);
+    }
+    return None;
+  }
+  let obj = val.as_object()?;
+  for key in [
+    "chat_events",
+    "messages",
+    "items",
+    "events",
+    "entries",
+    "turns",
+    "history",
+    "results",
+    "data",
+    "result",
+  ] {
+    if let Some(child) = obj.get(key) {
+      if let Some(found) = find_chat_events_array(child) {
+        return Some(found);
+      }
+    }
+  }
+  for (_, child) in obj.iter() {
+    if let Some(found) = find_chat_events_array(child) {
+      return Some(found);
+    }
+  }
+  None
+}
+
 fn history_entry_matches_id(entry: &Value, target: &str) -> bool {
   if target.is_empty() {
     return false;
@@ -3076,14 +3148,7 @@ fn extract_current_turn_history_media_candidates(
   seen_message_ids: &HashSet<String>,
   reply_text: &str,
 ) -> Vec<MuseMediaCandidate> {
-  let root = hist_val.get("data").unwrap_or(hist_val);
-  let Some(entries) = root
-    .get("chat_events")
-    .or_else(|| root.get("messages"))
-    .or_else(|| root.get("items"))
-    .and_then(|v| v.as_array())
-    .or_else(|| hist_val.as_array())
-  else {
+  let Some(entries) = find_chat_events_array(hist_val) else {
     return Vec::new();
   };
   if entries.is_empty() {
@@ -4322,15 +4387,19 @@ pub async fn fetch_muse_direct_history(
   if !(200..300).contains(&st) {
     return ProtocolOutcome::FallbackWebView(format!("Muse chat.history 返回 HTTP {st}"));
   }
-  let root = val.get("data").unwrap_or(&val);
-  let Some(entries) = root
-    .get("chat_events")
-    .or_else(|| root.get("messages"))
-    .or_else(|| root.get("items"))
-    .and_then(|v| v.as_array())
-    .or_else(|| val.as_array())
-  else {
-    return ProtocolOutcome::FallbackWebView("Muse chat.history 返回格式无法识别".to_string());
+  let Some(entries) = find_chat_events_array(&val) else {
+    let top_keys: Vec<String> = val
+      .as_object()
+      .map(|o| o.keys().cloned().collect())
+      .unwrap_or_default();
+    let keys = if top_keys.is_empty() {
+      "无对象字段".to_string()
+    } else {
+      top_keys.join("、")
+    };
+    return ProtocolOutcome::FallbackWebView(format!(
+      "Muse chat.history 返回格式无法识别（返回字段：{keys}）"
+    ));
   };
   let mut events: Vec<MuseHistoryEvent> = Vec::new();
   for entry in entries {
