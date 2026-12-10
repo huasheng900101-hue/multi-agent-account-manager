@@ -1916,7 +1916,14 @@ body,
 :root.ios-kb-open .mobile-shell .inline-modal.direct-fullscreen-overlay .cue-direct-header,
 :root.ios-kb-open .mobile-shell .inline-modal.direct-fullscreen-overlay .wx-mob-chat-header,
 :root.ios-kb-open .mobile-shell .group-chat-stage .wx-mob-group-header.wx-float-header{
-  top:calc(var(--ios-vv-top, 0px) + env(safe-area-inset-top,0px) + 4px) !important;
+  /* 0.7.35：顶栏是 position:fixed，iOS WKWebView 里 fixed 本来就跟
+     可视视口走，top 只用 safe-area + 4px 即可。之前这里加了
+     var(--ios-vv-top)（= visualViewport.offsetTop），等于把滚动偏移
+     又加了一遍，键盘弹起、页面上滚后顶栏被顶到输入框下面去了
+     （协议单聊 0.7.34 真机：顶栏跑到输入框下方、键盘上方；群聊因
+     shell 会缩、offsetTop 接近 0 才没暴露）。不要再把 vv.offsetTop
+     加回 fixed 顶栏的 top。 */
+  top:calc(env(safe-area-inset-top,0px) + 4px) !important;
 }
 
 .mobile-shell .inline-modal.direct-fullscreen-overlay .cue-direct-modal {
