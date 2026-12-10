@@ -2019,6 +2019,24 @@ let lastRenderedUpdateStage: string | null = null;
 const copyingCookies = new Set<string>();
 let downloadToast: DownloadNoticeEvent | null = null;
 let downloadToastTimer: number | undefined;
+
+// 打字保护：正在拼音联想（IME 组合）或聊天输入框聚焦时，全量 render 会销毁
+// textarea，打断输入法并收起 iOS 键盘；此时只记下来，等输入结束/失焦再补渲染。
+let pendingRender = false;
+let isImeComposing = false;
+
+function flushPendingRender(): void {
+  if (!pendingRender) return;
+  const activeEl = document.activeElement as HTMLElement | null;
+  const chatInputFocused = Boolean(
+    activeEl &&
+      (activeEl.id === "group-chat-input" || activeEl.id === "cue-direct-input") &&
+      (activeEl instanceof HTMLTextAreaElement || activeEl instanceof HTMLInputElement)
+  );
+  if (isImeComposing || chatInputFocused) return;
+  pendingRender = false;
+  render();
+}
 let lastDesktopNoticeText: string | null = null;
 let desktopNoticeTimer: number | undefined;
 let desktopNoticeHovering = false;
@@ -10474,6 +10492,19 @@ function renderGroupRightStage(state: ManagerSnapshot): string {
 function render(): void {
   const root = document.querySelector<HTMLElement>("#app");
   if (!root || !snapshot) return;
+  // 打字中不重建 DOM：通知/新消息到达时若直接 render，正在拼音联想的字会
+  // 变成生字母落进输入框，iOS 键盘也会收起，得重新点输入框才能继续打。
+  const activeEl = document.activeElement as HTMLElement | null;
+  const chatInputFocused = Boolean(
+    activeEl &&
+      (activeEl.id === "group-chat-input" || activeEl.id === "cue-direct-input") &&
+      (activeEl instanceof HTMLTextAreaElement || activeEl instanceof HTMLInputElement)
+  );
+  if (isImeComposing || chatInputFocused) {
+    pendingRender = true;
+    return;
+  }
+  pendingRender = false;
   const sameModal = modal.kind !== "none" && modal.kind === lastRenderedModalKind;
   saveScrollPosition(sameModal);
 
@@ -17619,6 +17650,28 @@ async function bootstrap(): Promise<void> {
     scheduleDownloadToastDismiss();
   });
 
+  // 打字保护的补渲染触发点：拼音联想结束、输入框失焦、切回前台时，
+  // 把通知/新消息期间攒下的那次 render 补上。
+  document.addEventListener("compositionstart", (ev) => {
+    const t = ev.target as HTMLElement | null;
+    if (t && (t instanceof HTMLTextAreaElement || t instanceof HTMLInputElement)) {
+      isImeComposing = true;
+    }
+  });
+  document.addEventListener("compositionend", (ev) => {
+    const t = ev.target as HTMLElement | null;
+    if (t && (t instanceof HTMLTextAreaElement || t instanceof HTMLInputElement)) {
+      isImeComposing = false;
+      window.setTimeout(flushPendingRender, 0);
+    }
+  });
+  document.addEventListener("focusout", () => {
+    window.setTimeout(flushPendingRender, 80);
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) window.setTimeout(flushPendingRender, 0);
+  });
+
   const navigateNotificationTarget = async (target: NotificationClickTarget) => {
     if (!target) return;
     if (modal.kind !== "none") {
@@ -17907,6 +17960,9 @@ async function bootstrap(): Promise<void> {
           "--ios-vv-top",
           `${Math.max(0, Math.round(vv.offsetTop))}px`
         );
+        // 键盘弹起时 iOS 会把页面往上顶（scroll-into-view），把文档滚动归零，
+        // 否则悬浮的顶栏/消息会被顶出可视区，切出去再回来才会好。
+        window.scrollTo(0, 0);
       } else {
         document.documentElement.classList.remove("ios-kb-open");
         document.documentElement.style.removeProperty("--ios-vv-height");
@@ -17929,6 +17985,8 @@ async function bootstrap(): Promise<void> {
     });
     document.addEventListener("focusin", () => {
       window.setTimeout(syncIosViewport, 80);
+      // 键盘动画约 300ms 才定型，80ms 那次可能还量不到键盘，再补一次。
+      window.setTimeout(syncIosViewport, 350);
     });
     document.addEventListener("focusout", () => {
       window.setTimeout(handleRotateOrResize, 60);
