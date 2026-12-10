@@ -10478,6 +10478,297 @@ impl SessionManager {
     }
   }
 
+  /// 返回带一条提示的当前快照（不改动任何消息记录）。
+  async fn snapshot_with_notice(self: &Arc<Self>, notice: &str) -> ManagerSnapshot {
+    let mut locked = self.inner.lock().await;
+    locked.notice = Some(notice.to_string());
+    Self::snapshot_from_locked(&locked)
+  }
+
+  /// 同步 Muse 协议单聊的网页版历史：走 Noise 网关 chat.history 拉回主聊天的
+  /// 历史事件，合并进本地协议单聊记录。NeedsAuth 时返回未改动的快照并提示
+  /// 切回网页端重新登录；网关/连接失败时返回 Err，绝不静默显示空聊天。
+  pub async fn sync_muse_direct_history(
+    self: &Arc<Self>,
+    app: &AppHandle,
+    raw_provider: &str,
+    raw_uuid: &str,
+    limit: Option<u32>,
+    session_id: Option<String>,
+  ) -> Result<ManagerSnapshot, String> {
+    let provider_id =
+      ProviderId::parse(raw_provider).ok_or_else(|| "无效的服务标识".to_string())?;
+    if !provider_id.is_muse() {
+      return Err("仅 Muse 账号支持同步网页版记录".to_string());
+    }
+    let uuid = normalize_uuid(raw_uuid).ok_or_else(|| "无效的账号 UUID".to_string())?;
+    let limit = limit.unwrap_or(200).clamp(1, 1000);
+    let session_id = session_id
+      .map(|s| s.trim().to_string())
+      .filter(|s| !s.is_empty());
+    if let Some(sid) = &session_id {
+      if sid.contains('/')
+        || sid.contains('?')
+        || sid.contains('#')
+        || sid.contains('\\')
+        || sid.contains("..")
+      {
+        return Err("会话 ID 格式无效".to_string());
+      }
+    }
+    let key = AccountKey {
+      provider_id: provider_id.clone(),
+      uuid: uuid.clone(),
+    };
+    let (proxy_url, authed) = {
+      let locked = self.inner.lock().await;
+      let Some(acc) = locked
+        .store
+        .accounts
+        .iter()
+        .find(|a| a.provider_id == key.provider_id && a.uuid == key.uuid)
+        .cloned()
+      else {
+        return Err("未找到对应的 Muse 账号".to_string());
+      };
+      let proxy = Self::resolve_account_effective_proxy(&locked.store, &acc)
+        .ok()
+        .flatten();
+      (proxy, acc.auth_state == AuthState::Authenticated)
+    };
+    const RELOGIN_NOTICE: &str =
+      "同步网页版记录需要重新登录：请点右上角「切回网页端」完成登录后再试。";
+    if !authed {
+      return Ok(self.snapshot_with_notice(RELOGIN_NOTICE).await);
+    }
+    let cookie_header = self
+      .read_protocol_cookie_header_for_key(app, &key)
+      .await
+      .unwrap_or_default();
+    if cookie_header.trim().is_empty() {
+      return Ok(self.snapshot_with_notice(RELOGIN_NOTICE).await);
+    }
+    match crate::protocol_muse::fetch_muse_direct_history(
+      proxy_url.as_ref(),
+      &cookie_header,
+      limit,
+      session_id.as_deref(),
+    )
+    .await
+    {
+      crate::protocol_client::ProtocolOutcome::Ok(events) => {
+        let snap = self
+          .merge_muse_remote_messages(app, &uuid, session_id, events)
+          .await;
+        Ok(snap)
+      }
+      crate::protocol_client::ProtocolOutcome::NeedsAuth(_) => {
+        Ok(self.snapshot_with_notice(RELOGIN_NOTICE).await)
+      }
+      crate::protocol_client::ProtocolOutcome::FallbackWebView(msg) => Err(msg),
+      crate::protocol_client::ProtocolOutcome::NeedsApproval { .. } => {
+        Err("同步网页版记录遇到了授权确认，请切回网页端处理".to_string())
+      }
+    }
+  }
+
+  /// 把从网页版拉回的 Muse 历史事件合并进本地协议单聊记录。
+  /// 与 merge_cue_remote_messages 同一套存储与去重语义，差别：
+  /// - 不做“跳过比本地最早消息早 60s 的远端消息”守卫（导入行 created_at_ms=0，
+  ///   本来就是要回填更早的历史）；
+  /// - 首次同步不做“本地为空且 >30 条只留最后 30 条”截断，上限就是本次拉取的 limit；
+  /// - 按 seq 严格排序、最旧的先插；新导入行插在已导入块（created_at_ms=0 的
+  ///   前缀）之后、本地行之前，显示顺序即时间顺序。
+  pub async fn merge_muse_remote_messages(
+    self: &Arc<Self>,
+    app: &AppHandle,
+    uuid: &str,
+    session_id: Option<String>,
+    prepared: Vec<crate::protocol_muse::MuseHistoryEvent>,
+  ) -> ManagerSnapshot {
+    let key = AccountKey {
+      provider_id: ProviderId::muse(),
+      uuid: uuid.to_string(),
+    };
+    let snap = {
+      let mut locked = self.inner.lock().await;
+      let Some(acc) = locked
+        .store
+        .accounts
+        .iter()
+        .find(|a| a.provider_id == key.provider_id && a.uuid == key.uuid)
+      else {
+        return Self::snapshot_from_locked(&locked);
+      };
+      if acc.auth_state != AuthState::Authenticated {
+        return Self::snapshot_from_locked(&locked);
+      }
+      let alias = acc.alias.clone();
+
+      let pos = locked.store.cue_direct_chats.iter().position(|c| {
+        c.provider_id.as_ref().unwrap_or(&ProviderId::cue()) == &key.provider_id
+          && c.account_uuid == uuid
+      });
+      let pos = match pos {
+        Some(p) => p,
+        None => {
+          if prepared.is_empty() {
+            return Self::snapshot_from_locked(&locked);
+          }
+          locked.store.cue_direct_chats.push(CueDirectChatRecord {
+            provider_id: Some(ProviderId::muse()),
+            account_uuid: uuid.to_string(),
+            thread_url: None,
+            last_remote_event_id: None,
+            active_topic_id: None,
+            active_topic_title: None,
+            archived_topics: Vec::new(),
+            messages: Vec::new(),
+          });
+          locked.store.cue_direct_chats.len() - 1
+        }
+      };
+
+      // session_id 只在调用方明确指定会话时起守卫作用：与当前主题不一致不导入。
+      if let Some(sid) = session_id.as_deref().filter(|s| !s.trim().is_empty()) {
+        if let Some(active) = locked.store.cue_direct_chats[pos]
+          .active_topic_id
+          .as_deref()
+        {
+          if active != sid {
+            return Self::snapshot_from_locked(&locked);
+          }
+        }
+      }
+      let other_topic_remote_ids: HashSet<String> = locked.store.cue_direct_chats[pos]
+        .archived_topics
+        .iter()
+        .filter(|t| {
+          Some(t.id.as_str())
+            != locked.store.cue_direct_chats[pos]
+              .active_topic_id
+              .as_deref()
+        })
+        .flat_map(|t| t.messages.iter())
+        .filter_map(|lm| lm.remote_id.clone())
+        .collect();
+      let max_seq = prepared.iter().map(|e| e.seq).max();
+      let mut dirty = false;
+      let mut new_rows: Vec<GroupChatMessage> = Vec::new();
+      let chat = &mut locked.store.cue_direct_chats[pos];
+      for ev in prepared {
+        let clean_text = ev.content.trim().to_string();
+        if other_topic_remote_ids.contains(&ev.remote_id) {
+          continue;
+        }
+        if clean_text.is_empty() && ev.media.is_empty() {
+          continue;
+        }
+        if let Some(existing) = chat
+          .messages
+          .iter_mut()
+          .find(|lm| lm.remote_id.as_deref() == Some(ev.remote_id.as_str()))
+        {
+          if existing.status == GroupReplyStatus::Done
+            && !clean_text.is_empty()
+            && clean_text != existing.content.trim()
+            && clean_text.len() >= existing.content.trim().len()
+          {
+            existing.content = clean_text;
+            if !ev.media.is_empty() {
+              existing.media = ev.media;
+            }
+            dirty = true;
+          }
+          continue;
+        }
+        // 模糊匹配：只认本地发出、尚未挂 remote_id 的行。导入行 created_at_ms=0，
+        // 时间窗在这里不生效（与 Cue 合并里 `m.created_at_ms > 0 &&` 的守卫一致），
+        // 只按角色 + 文本相等或 >=12 字前缀重合认领，避免把协议里刚发的消息再插一遍。
+        if let Some(lm) = chat.messages.iter_mut().find(|lm| {
+          if lm.remote_id.is_some() || lm.role != ev.role {
+            return false;
+          }
+          let lt = lm.content.trim();
+          if lt.is_empty() {
+            return false;
+          }
+          lt == clean_text
+            || (lt.len() >= 12 && (clean_text.starts_with(lt) || lt.starts_with(&clean_text)))
+        }) {
+          lm.remote_id = Some(ev.remote_id);
+          if lm.status == GroupReplyStatus::Done && clean_text.len() > lm.content.trim().len() {
+            lm.content = clean_text;
+          }
+          if !ev.media.is_empty() && lm.media.is_empty() {
+            lm.media = ev.media;
+          }
+          dirty = true;
+          continue;
+        }
+        new_rows.push(GroupChatMessage {
+          id: Uuid::new_v4().hyphenated().to_string(),
+          role: ev.role.clone(),
+          sender: if ev.role == "assistant" {
+            Some(key.clone())
+          } else {
+            None
+          },
+          sender_name: if ev.role == "assistant" {
+            alias.clone()
+          } else {
+            "我".to_string()
+          },
+          content: clean_text,
+          created_at_ms: 0,
+          status: GroupReplyStatus::Done,
+          targets: if ev.role == "user" {
+            vec![key.clone()]
+          } else {
+            Vec::new()
+          },
+          error: None,
+          stage_label: None,
+          hop_depth: 0,
+          auto_routed_channel: None,
+          media: ev.media,
+          pending_approval: None,
+          remote_id: Some(ev.remote_id),
+          note_actions: Vec::new(),
+        });
+        dirty = true;
+      }
+      if !new_rows.is_empty() {
+        // 插到已导入块（created_at_ms=0 的前缀）之后、本地行之前；
+        // prepared 已按 seq 排过序，new_rows 即是 seq 顺序。
+        let insert_at = chat
+          .messages
+          .iter()
+          .position(|m| m.created_at_ms > 0)
+          .unwrap_or(chat.messages.len());
+        chat.messages.splice(insert_at..insert_at, new_rows);
+        dirty = true;
+      }
+      if let Some(max) = max_seq {
+        let max_str = max.to_string();
+        if chat.last_remote_event_id.as_deref() != Some(max_str.as_str()) {
+          chat.last_remote_event_id = Some(max_str);
+          dirty = true;
+        }
+      }
+      if !dirty {
+        return Self::snapshot_from_locked(&locked);
+      }
+      if save_store_atomic(&locked.store_path, &locked.store).is_err() {
+        return Self::snapshot_from_locked(&locked);
+      }
+      self.mark_store_dirty();
+      Self::snapshot_from_locked(&locked)
+    };
+    self.emit_snapshot(app, &snap);
+    snap
+  }
+
   pub(crate) fn ensure_cue_realtime_listener(self: &Arc<Self>, app: &AppHandle, uuid: String) {
     let cancel_rx = {
       let Ok(mut map) = self.cue_listeners.lock() else {

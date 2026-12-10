@@ -557,6 +557,24 @@ async fn clear_direct_chat(
 }
 
 #[tauri::command]
+async fn sync_muse_direct_history(
+  app: AppHandle,
+  mgr: State<'_, Arc<SessionManager>>,
+  webview: tauri::Webview,
+  provider_id: String,
+  uuid: String,
+  limit: Option<u32>,
+  session_id: Option<String>,
+) -> Result<ManagerSnapshot, String> {
+  if webview.label() != "manager" {
+    return Err("仅账号管理页可以同步 Muse 单聊记录".to_string());
+  }
+  mgr
+    .sync_muse_direct_history(&app, &provider_id, &uuid, limit, session_id)
+    .await
+}
+
+#[tauri::command]
 async fn cancel_direct_message(
   app: AppHandle,
   mgr: State<'_, Arc<SessionManager>>,
@@ -2526,6 +2544,7 @@ pub fn run() {
       send_direct_message,
       resolve_direct_approval,
       clear_direct_chat,
+      sync_muse_direct_history,
       cancel_direct_message,
       retry_direct_message,
       export_chat_markdown,

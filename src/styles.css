@@ -1893,15 +1893,25 @@ body,
   justify-content: stretch;
 }
 
-/* 0.7.30：不再用 JS 量出来的 --ios-vv-height 去定聊天页高度。0.7.29
-   证明那个值量不准（键盘动画、联想栏、候选栏都会让它在错误的时间点
-   取到一个偏小的值），结果整个聊天页被压得比可视区矮，输入框悬在
-   键盘上方、最后一条消息滑到输入框后面去了。改回让浏览器自己定：
-   interactive-widget=resizes-content + 100dvh，键盘弹起时布局视口
-   本来就会缩到键盘上方。 */
+/* 0.7.32：键盘弹起时把聊天页钉在可视视口上（top 和 height 都用 JS 量
+   的 vv 值）。0.7.30 试过只靠 resizes-content + 100dvh，但 0.7.31 实测
+   这个 WKWebView 并不缩布局视口：输入框和最后的消息直接藏到键盘后
+   面去了。所以高度和顶部还得用 JS 量，vv 每次变化都重钉，动画定型
+   后再补钉一次。直聊页是 fixed 覆盖层，直接钉 top/height；群聊页是
+   shell 里的 flex 子项，钉 shell 的高度让它跟着缩。 */
 
 /* 键盘弹起时可视视口会上滚，顶栏是 fixed 在布局视口顶部的，不跟这个
    偏移量走就会被顶出屏幕；让它跟可视视口顶部对齐。 */
+:root.ios-kb-open .mobile-shell .inline-modal.direct-fullscreen-overlay {
+  top: var(--ios-vv-top, 0px);
+  height: var(--ios-vv-height, 100dvh);
+  max-height: var(--ios-vv-height, 100dvh);
+}
+:root.ios-kb-open .mobile-shell,
+:root.ios-kb-open .mobile-shell .wx-mobile {
+  height: var(--ios-vv-height, 100dvh) !important;
+  max-height: var(--ios-vv-height, 100dvh) !important;
+}
 :root.ios-kb-open .mobile-shell .inline-modal.direct-fullscreen-overlay .group-chat-header,
 :root.ios-kb-open .mobile-shell .inline-modal.direct-fullscreen-overlay .cue-direct-header,
 :root.ios-kb-open .mobile-shell .inline-modal.direct-fullscreen-overlay .wx-mob-chat-header,
@@ -11428,7 +11438,8 @@ html,body,#app{overflow-x:hidden !important;max-width:100vw}
 .group-composer .cue-agent-bar{margin:0 !important}
 .cue-agent-bar .cue-agent-bar-label,.cue-agent-bar .cue-agent-empty,.cue-agent-bar .cue-agent-pill-btn,.cue-agent-bar .cue-agent-tag,.cue-agent-bar .cue-agent-del-btn,.cue-agent-bar .cue-agent-bar-ops .mini-link-btn{font-size:9px !important}
 /* ---- 0.7.7 键盘：shell 跟随可视视口收缩，顶栏底栏不动、只缩消息区 ---- */
-/* 0.7.30：.mobile-shell 也不再用 JS 量的高度，回到 100dvh。 */
+/* 0.7.32：键盘弹起时 .mobile-shell 的高度由 --ios-vv-height 定（见上
+   方 ios-kb-open 规则），其余时间仍是 100dvh。 */
 /* ---- 0.7.7 协议/群聊进出场：右侧滑入、右侧滑出 ---- */
 @keyframes direct-slide-in{from{transform:translateX(100%)}to{transform:translateX(0)}}
 @keyframes direct-slide-out{from{transform:translateX(0)}to{transform:translateX(100%)}}

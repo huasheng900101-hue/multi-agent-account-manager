@@ -931,6 +931,12 @@ let cueStageBusy = false;
 let cueTokenDraft = "";
 let cueStageError = "";
 let cueShowTokenPaste = false;
+// Muse 协议单聊同步网页版记录的状态：首次打开且本地为空时自动拉一次；
+// 同一账号一个会话周期内只自动拉一次，手动点菜单可再拉。
+const museHistorySyncAttempted = new Set<string>();
+let museHistorySyncingKey: string | null = null;
+let museHistorySyncError = "";
+let museHistorySyncErrorKey: string | null = null;
 let cueDirectSending = false;
 let dotCallbackDraft = "";
 let dotShowManualPaste = false;
@@ -3931,6 +3937,8 @@ function formatChatDividerTime(ms: number): string {
 }
 
 function shouldShowChatTimeDivider(prevMs: number | null, currMs: number): boolean {
+  // 导入行没有时间戳（createdAtMs=0）：不画时间线，避免出现 1970 年的假日期。
+  if (currMs <= 0) return false;
   if (prevMs === null) return true;
   if (currMs - prevMs >= 5 * 60 * 1000) return true;
   const p = new Date(prevMs);
@@ -4938,6 +4946,11 @@ async function callCommand(
       if (myGen !== navSwitchGen) return true;
       snapshot = nextSnap;
       syncViewModeFromSnapshot(snapshot);
+      if (cmd === "switch_account") {
+        const pid = String((args as Record<string, unknown>).providerId ?? "");
+        const uuid = String((args as Record<string, unknown>).uuid ?? "");
+        void maybeSyncMuseDirectHistory(pid, uuid);
+      }
       return true;
     } catch (err) {
       if (myGen === navSwitchGen && snapshot) {
@@ -5006,6 +5019,43 @@ async function callCommand(
     busy = false;
     render();
     restoreScrollPosition();
+  }
+}
+
+/// Muse 协议单聊打开时，把网页版主聊天的历史拉回本地。
+/// 只在“首次打开且本地消息为空”时自动拉一次（force 时可手动再拉）；
+/// 同步走后台，不阻塞聊天界面；失败只记错误，不弹空聊天。
+async function maybeSyncMuseDirectHistory(
+  pid: string,
+  uuid: string,
+  opts?: { force?: boolean }
+): Promise<void> {
+  if (pid !== "muse" || !uuid || museHistorySyncingKey) return;
+  const key = `${pid}:${uuid}`;
+  if (!opts?.force && museHistorySyncAttempted.has(key)) return;
+  museHistorySyncAttempted.add(key);
+  const acc = snapshot?.accounts.find((a) => a.providerId === pid && a.uuid === uuid);
+  if (!acc || acc.authState !== "authenticated" || !usesNativeDirectStage(acc)) return;
+  const chat = (snapshot?.cueDirectChats ?? []).find(
+    (c) => (c.providerId ?? "cue") === pid && c.accountUuid === uuid
+  );
+  if (!opts?.force && (chat?.messages?.length ?? 0) > 0) return;
+  museHistorySyncingKey = key;
+  museHistorySyncError = "";
+  museHistorySyncErrorKey = null;
+  rerenderPreservingScroll();
+  try {
+    snapshot = await invoke<ManagerSnapshot>("sync_muse_direct_history", {
+      providerId: pid,
+      uuid,
+      limit: 200,
+    });
+  } catch (err) {
+    museHistorySyncError = String(err);
+    museHistorySyncErrorKey = key;
+  } finally {
+    museHistorySyncingKey = null;
+    rerenderPreservingScroll();
   }
 }
 
@@ -8672,6 +8722,7 @@ function renderDirectChatShell(state: ManagerSnapshot, cfg: DirectShellConfig): 
           <button id="cue-direct-new-topic-btn" class="direct-hdr-menu-item" type="button" ${!canNewTopic || cueStageBusy ? "disabled" : ""}><span>${tHtml("新对话")}</span></button>
           <button id="cue-refresh-status-btn" class="direct-hdr-menu-item" type="button" title="${tHtml("刷新额度与连接状态")}" ${cueStageBusy ? "disabled" : ""}>${ICON_REFRESH}<span>${tHtml("刷新")}</span></button>
           ${(cfg.modeSegHtml ?? "").includes("wx-mode-seg") ? `<button id="direct-switch-webview-btn" class="direct-hdr-menu-item" type="button" ${cueStageBusy ? "disabled" : ""}><span>${tHtml("切换为网页模式")}</span></button>` : ""}
+          ${cfg.providerId === "muse" ? `<button id="muse-sync-history-btn" class="direct-hdr-menu-item" type="button" ${museHistorySyncingKey === `${cfg.providerId}:${cfg.uuid}` ? "disabled" : ""}><span>${museHistorySyncingKey === `${cfg.providerId}:${cfg.uuid}` ? tHtml("正在同步…") : tHtml("同步网页版记录")}</span></button>` : ""}
           ${cfg.providerId === "cue" ? `
           <button id="cue-browser-login-btn" class="direct-hdr-menu-item" type="button" ${cueStageBusy ? "disabled" : ""}><span>${tHtml("重授")}</span></button>
           <button id="cue-toggle-paste-btn" class="direct-hdr-menu-item" type="button"><span>Token</span></button>` : ""}
@@ -8861,6 +8912,20 @@ function renderNativeDirectStageCard(
       `;
     // 额度 pill 已按设计从聊天界面删除（见上）。
     const quotaPillHtml = "";
+    // Muse 协议单聊为空时，若正在同步网页版记录（或刚同步失败），占位文案
+    // 改为同步状态；同步成功后消息出现，占位自然消失。
+    const museSyncKey = `muse:${acc.uuid}`;
+    const museSyncEmptyDesc =
+      acc.providerId === "muse" && museHistorySyncingKey === museSyncKey
+        ? t("正在从网页版同步聊天记录，首次同步需要唤醒服务，请稍候…")
+        : acc.providerId === "muse" &&
+            museHistorySyncErrorKey === museSyncKey &&
+            museHistorySyncError
+          ? t(
+              "同步网页版记录失败：{0}。点右上角「同步网页版记录」重试，或切回网页端查看。",
+              museHistorySyncError
+            )
+          : null;
     const limitBannerHtml =
       presence.state === "limited"
         ? `
@@ -8931,7 +8996,8 @@ function renderNativeDirectStageCard(
           ? t("已直连小豆 App 原生协议，支持实时流式单聊与多 Agent 群聊协作；无需打开任何网页。")
           : isDot
             ? t("已通过 OpenAI 官方 OAuth 授权直连 ChatGPT Dot，支持实时流式单聊与多 AI 群聊协同；无需打开网页。")
-            : t("当前已关闭右侧网页视图以节省内存并避免跳转遮挡；涉及授权确认或复杂网页操作时，可随时点击右上角「切回网页端」。"),
+            : (museSyncEmptyDesc ??
+              t("当前已关闭右侧网页视图以节省内存并避免跳转遮挡；涉及授权确认或复杂网页操作时，可随时点击右上角「切回网页端」。")),
       isModal,
       canSwitchWebView: !isPureNative,
       logoutBtnHtml: isDesktopBar
@@ -14652,6 +14718,10 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
       directHdrMenuOpen = false;
       void switchBackToWebView();
     });
+    document.querySelector("#muse-sync-history-btn")?.addEventListener("click", () => {
+      directHdrMenuOpen = false;
+      void maybeSyncMuseDirectHistory(activeDirectPid, activeCueUuid, { force: true });
+    });
     document.querySelectorAll<HTMLButtonElement>(".direct-switch-webview-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         void switchBackToWebView();
@@ -17980,7 +18050,8 @@ async function bootstrap(): Promise<void> {
     // 跟着缩，旧的 vv.height < innerHeight - 150 永远为假，键盘检测直接
     // 失效——这就是 0.7.28 顶栏还会被顶出去的原因。
     let baselineViewportHeight = 0;
-    const syncIosViewport = () => {
+    let iosViewportSettleTimer: number | undefined;
+    const syncIosViewport = (isSettle = false) => {
       const vv = window.visualViewport;
       if (!vv) return;
       const activeEl = document.activeElement as HTMLElement | null;
@@ -18000,19 +18071,33 @@ async function bootstrap(): Promise<void> {
         visibleHeight < baselineViewportHeight - 150;
       if (keyboardVisible) {
         document.documentElement.classList.add("ios-kb-open");
-        // 0.7.30：只保留 --ios-vv-top 给悬浮顶栏用；高度不再用 JS 量
-        // （量出来的值在键盘动画/联想栏变化时是错的，会把聊天页压矮，
-        // 消息滑到输入框和键盘后面去），交给 resizes-content + 100dvh。
+        // 0.7.32：把聊天页钉在当前可视视口上（top 和 height 都用 JS 量的
+        // vv 值）。0.7.30 试过只靠 resizes-content + 100dvh，但 0.7.31
+        // 实测这个 WKWebView 并不缩布局视口，输入框和最后的消息直接藏
+        // 到键盘后面去了，所以高度还得用 JS 量。每次 vv 变化都重钉一次，
+        // 动画/联想栏定型后再补钉一次（最后一帧可能量不到）。
+        // 注意：这里不再 scrollTo(0, 0)——顶栏和聊天页已经跟着 vv-top /
+        // vv-height 走，归零反而会跟 iOS 的 scroll-into-view 打架。
         document.documentElement.style.setProperty(
           "--ios-vv-top",
           `${Math.max(0, Math.round(vv.offsetTop))}px`
         );
-        // 键盘弹起时 iOS 会把可视视口往上滚（scroll-into-view），把文档滚动归零，
-        // 否则悬浮的顶栏/消息会被顶出可视区，切出去再回来才会好。
-        window.scrollTo(0, 0);
+        document.documentElement.style.setProperty(
+          "--ios-vv-height",
+          `${Math.max(0, Math.round(vv.height))}px`
+        );
+        if (!isSettle) {
+          if (iosViewportSettleTimer) window.clearTimeout(iosViewportSettleTimer);
+          iosViewportSettleTimer = window.setTimeout(() => syncIosViewport(true), 500);
+        }
       } else {
         document.documentElement.classList.remove("ios-kb-open");
         document.documentElement.style.removeProperty("--ios-vv-top");
+        document.documentElement.style.removeProperty("--ios-vv-height");
+        if (iosViewportSettleTimer) {
+          window.clearTimeout(iosViewportSettleTimer);
+          iosViewportSettleTimer = undefined;
+        }
       }
     };
     const handleRotateOrResize = () => {
@@ -18020,8 +18105,8 @@ async function bootstrap(): Promise<void> {
       syncIosViewport();
     };
     syncIosViewport();
-    window.visualViewport?.addEventListener("resize", syncIosViewport);
-    window.visualViewport?.addEventListener("scroll", syncIosViewport);
+    window.visualViewport?.addEventListener("resize", () => syncIosViewport());
+    window.visualViewport?.addEventListener("scroll", () => syncIosViewport());
     window.addEventListener("resize", handleRotateOrResize);
     window.addEventListener("pageshow", handleRotateOrResize);
     window.addEventListener("orientationchange", () => {

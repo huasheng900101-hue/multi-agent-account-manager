@@ -4269,6 +4269,175 @@ pub async fn send_and_stream_reply(
   .await
 }
 
+/// 从 Noise 网关拉取的单条网页版历史事件（协议单聊 = 网页版主聊天）。
+/// `seq` 是网关事件序号（无时间戳字段，导入后 created_at_ms 置 0）；
+/// `remote_id` 是服务端 message_id，去重键。
+#[derive(Debug, Clone)]
+pub struct MuseHistoryEvent {
+  pub seq: i64,
+  pub remote_id: String,
+  pub role: String,
+  pub content: String,
+  pub media: Vec<GroupMediaAttachment>,
+}
+
+/// 用与协议发送同一条鉴权链（auth/check → session → hatch/token → Noise WS）
+/// 调用 daemon 的 `chat.history`，读回网页版主聊天的历史事件。
+/// 不带 session_id 时读的就是主聊天；带 session_id 时读指定会话。
+/// 注意：服务端是否按 limit 全量返回未经实测（muse-cli 只用过 1/10/20），
+/// 调用方应按 limit 上限做展示，不要宣称已导入全部历史。
+pub async fn fetch_muse_direct_history(
+  proxy_url: Option<&url::Url>,
+  cookie_header: &str,
+  limit: u32,
+  session_id: Option<&str>,
+) -> ProtocolOutcome<Vec<MuseHistoryEvent>> {
+  if cookie_header.trim().is_empty() {
+    return ProtocolOutcome::NeedsAuth("缺少 Muse 登录 Cookie".to_string());
+  }
+  let client = match build_protocol_http_client(proxy_url, 30) {
+    Ok(c) => c,
+    Err(e) => return ProtocolOutcome::FallbackWebView(e),
+  };
+  let mut conn = match connect_muse_noise(&client, proxy_url, cookie_header).await {
+    ProtocolOutcome::Ok(c) => c,
+    ProtocolOutcome::NeedsAuth(m) => return ProtocolOutcome::NeedsAuth(m),
+    ProtocolOutcome::FallbackWebView(m) => return ProtocolOutcome::FallbackWebView(m),
+    ProtocolOutcome::NeedsApproval { .. } => unreachable!(),
+  };
+  let mut path = format!("/chat/history?limit={limit}");
+  if let Some(sid) = session_id.filter(|s| !s.trim().is_empty()) {
+    let enc: String = url::form_urlencoded::byte_serialize(sid.trim().as_bytes()).collect();
+    path.push_str(&format!("&session_id={enc}"));
+  }
+  let (st, val) = match conn
+    .unary_json(SERVICE_DAEMON, "GET", &path, &[], Duration::from_secs(30))
+    .await
+  {
+    Ok(v) => v,
+    Err(e) => {
+      return ProtocolOutcome::FallbackWebView(format!("Muse chat.history 请求失败: {e}"));
+    }
+  };
+  if !(200..300).contains(&st) {
+    return ProtocolOutcome::FallbackWebView(format!("Muse chat.history 返回 HTTP {st}"));
+  }
+  let root = val.get("data").unwrap_or(&val);
+  let Some(entries) = root
+    .get("chat_events")
+    .or_else(|| root.get("messages"))
+    .or_else(|| root.get("items"))
+    .and_then(|v| v.as_array())
+    .or_else(|| val.as_array())
+  else {
+    return ProtocolOutcome::FallbackWebView("Muse chat.history 返回格式无法识别".to_string());
+  };
+  let mut events: Vec<MuseHistoryEvent> = Vec::new();
+  for entry in entries {
+    let payload = entry.get("payload").unwrap_or(entry);
+    let role = history_entry_role(entry);
+    if role != "user" && role != "assistant" {
+      continue;
+    }
+    // 只收消息类事件；活动/联想/状态/浏览器任务等即使带 role 也不收。
+    let ev_name = entry
+      .get("event_name")
+      .or_else(|| entry.get("event"))
+      .or_else(|| entry.get("type"))
+      .or_else(|| payload.get("type"))
+      .and_then(|v| v.as_str())
+      .unwrap_or("");
+    if !ev_name.is_empty()
+      && !ev_name.ends_with(".user")
+      && !ev_name.ends_with(".assistant")
+      && ev_name != "message"
+    {
+      continue;
+    }
+    let Some(remote_id) = muse_event_message_id(entry, payload).map(ToString::to_string) else {
+      continue;
+    };
+    let content = payload
+      .get("display_text")
+      .or_else(|| payload.get("content"))
+      .and_then(|v| v.as_str())
+      .map(str::trim)
+      .unwrap_or("")
+      .to_string();
+    let mut cands = collect_muse_media_candidates(entry);
+    cands.extend(collect_markdown_relative_daemon_images(&content));
+    cands.extend(collect_muse_bracket_media_tags(&content));
+    let mut media = if cands.is_empty() {
+      Vec::new()
+    } else {
+      resolve_muse_history_media(&mut conn, &client, cookie_header, cands).await
+    };
+    for item in crate::protocol_client::extract_markdown_media(&content) {
+      if media.len() >= 12 {
+        break;
+      }
+      if !media.iter().any(|m| m.url == item.url) {
+        media.push(item);
+      }
+    }
+    if content.is_empty() && media.is_empty() {
+      continue;
+    }
+    let seq = entry
+      .get("seq")
+      .and_then(|v| {
+        v.as_i64()
+          .or_else(|| v.as_str().and_then(|s| s.parse::<i64>().ok()))
+      })
+      .unwrap_or(0);
+    events.push(MuseHistoryEvent {
+      seq,
+      remote_id,
+      role,
+      content,
+      media,
+    });
+  }
+  events.sort_by_key(|e| e.seq);
+  ProtocolOutcome::Ok(events)
+}
+
+/// 历史导入用的媒体解析：复用 finalize_muse_reply_media 同一套解析器
+/// （resolve_muse_media_candidates），只借一个一次性的 MuseStreamState；
+/// 解析失败只丢媒体不丢消息。
+async fn resolve_muse_history_media(
+  conn: &mut MuseNoiseConn,
+  client: &reqwest::Client,
+  cookie_header: &str,
+  candidates: Vec<MuseMediaCandidate>,
+) -> Vec<GroupMediaAttachment> {
+  let mut state = MuseStreamState {
+    reply_text: String::new(),
+    media: Vec::new(),
+    seen_media_keys: HashSet::new(),
+    sent_node_id: String::new(),
+    seen_message_ids: HashSet::new(),
+    root_agent_id: None,
+    active_subagent_count: 0,
+    appended_msg_ids: HashSet::new(),
+    last_emit_at: Instant::now(),
+    last_emit_len: 0,
+    last_text_at: Instant::now(),
+    cur_msg_has_text: false,
+    need_paragraph_sep: false,
+    saw_message_done: false,
+    last_activity_code: String::new(),
+    chat_stream_ended: false,
+    last_meaningful_event_at: Instant::now(),
+    settle_deadline: None,
+    root_completed_bubbles: 0,
+    last_status_sig: None,
+    had_progress_event: false,
+  };
+  resolve_muse_media_candidates(conn, client, cookie_header, candidates, &mut state).await;
+  state.media
+}
+
 pub async fn resolve_approval_and_resume(
   proxy_url: Option<&url::Url>,
   cookie_header: &str,
