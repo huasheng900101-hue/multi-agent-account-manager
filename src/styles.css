@@ -1912,18 +1912,19 @@ body,
   height: var(--ios-vv-height, 100dvh) !important;
   max-height: var(--ios-vv-height, 100dvh) !important;
 }
+/* 0.7.36：直聊顶栏和群聊顶栏必须分开钉——0.7.35 把两者都改成只用
+   safe-area + 4px，直聊对了（顶栏回顶部），群聊却坏了（顶栏被顶出屏幕，
+   整个页面往上顶）。原因：直聊顶栏在 fixed 覆盖层里，fixed 跟可视视口
+   走，top 不用加偏移；群聊顶栏在 shell 的滚动流里，页面上滚多少它就被
+   顶上去多少，top 必须把 vv.offsetTop 加回来才能回到可视顶部——0.7.34
+   群聊就是这么对的。不要再把两者合并成一条规则。 */
 :root.ios-kb-open .mobile-shell .inline-modal.direct-fullscreen-overlay .group-chat-header,
 :root.ios-kb-open .mobile-shell .inline-modal.direct-fullscreen-overlay .cue-direct-header,
-:root.ios-kb-open .mobile-shell .inline-modal.direct-fullscreen-overlay .wx-mob-chat-header,
-:root.ios-kb-open .mobile-shell .group-chat-stage .wx-mob-group-header.wx-float-header{
-  /* 0.7.35：顶栏是 position:fixed，iOS WKWebView 里 fixed 本来就跟
-     可视视口走，top 只用 safe-area + 4px 即可。之前这里加了
-     var(--ios-vv-top)（= visualViewport.offsetTop），等于把滚动偏移
-     又加了一遍，键盘弹起、页面上滚后顶栏被顶到输入框下面去了
-     （协议单聊 0.7.34 真机：顶栏跑到输入框下方、键盘上方；群聊因
-     shell 会缩、offsetTop 接近 0 才没暴露）。不要再把 vv.offsetTop
-     加回 fixed 顶栏的 top。 */
+:root.ios-kb-open .mobile-shell .inline-modal.direct-fullscreen-overlay .wx-mob-chat-header{
   top:calc(env(safe-area-inset-top,0px) + 4px) !important;
+}
+:root.ios-kb-open .mobile-shell .group-chat-stage .wx-mob-group-header.wx-float-header{
+  top:calc(var(--ios-vv-top, 0px) + env(safe-area-inset-top,0px) + 4px) !important;
 }
 
 .mobile-shell .inline-modal.direct-fullscreen-overlay .cue-direct-modal {
@@ -11516,6 +11517,15 @@ button:active{transform:scale(.96)}
 
 /* ---- 聊天页胶囊悬浮：顶栏/角色栏/输入框直接浮在消息页面上，消息从胶囊底下透出来 ---- */
 .mobile-shell .inline-modal.direct-fullscreen-overlay .cue-direct-modal{position:relative !important}
+/* 0.7.36：直聊内容卡片在移动端必须撑满覆盖层。桌面端它是 height:min(84vh,720px)
+   的居中弹窗，vh 在这个 WKWebView 里不跟键盘缩，键盘弹起时卡片比可视覆盖层
+   高出一截，消息列表的底就被顶到输入框/键盘后面去了（0.7.35 真机：最后一条
+   消息盖在输入框下面）。改成 100% 后卡片跟着覆盖层的 vv-height 走。 */
+.mobile-shell .inline-modal.direct-fullscreen-overlay .cue-direct-modal{
+  width:100% !important;
+  height:100% !important;
+  max-height:100% !important;
+}
 .mobile-shell .inline-modal.direct-fullscreen-overlay .group-chat-header,
 .mobile-shell .inline-modal.direct-fullscreen-overlay .cue-direct-header,
 .mobile-shell .inline-modal.direct-fullscreen-overlay .wx-mob-chat-header{
@@ -11547,7 +11557,9 @@ button:active{transform:scale(.96)}
 }
 .mobile-shell .inline-modal.direct-fullscreen-overlay .group-messages{
   padding-top:calc(env(safe-area-inset-top,0px) + 108px) !important;
-  padding-bottom:calc(env(safe-area-inset-bottom,0px) + 76px) !important;
+  /* 0.7.36：底部留白 76px → 126px，跟群聊（0.7.27）一致。直聊输入框上方
+     还有 @ 快捷行时 76px 不够，最后一条消息会被输入框盖住。 */
+  padding-bottom:calc(env(safe-area-inset-bottom,0px) + 126px) !important;
 }
 
 /* ---- TG 式悬浮：顶栏本身透明，返回/标题/… 各自是独立悬浮胶囊 ---- */
