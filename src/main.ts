@@ -17967,7 +17967,9 @@ async function bootstrap(): Promise<void> {
         visibleHeight < baselineViewportHeight - 150;
       if (keyboardVisible) {
         document.documentElement.classList.add("ios-kb-open");
-        document.documentElement.style.setProperty("--ios-vv-height", `${Math.round(vv.height)}px`);
+        // 0.7.30：只保留 --ios-vv-top 给悬浮顶栏用；高度不再用 JS 量
+        // （量出来的值在键盘动画/联想栏变化时是错的，会把聊天页压矮，
+        // 消息滑到输入框和键盘后面去），交给 resizes-content + 100dvh。
         document.documentElement.style.setProperty(
           "--ios-vv-top",
           `${Math.max(0, Math.round(vv.offsetTop))}px`
@@ -17977,7 +17979,6 @@ async function bootstrap(): Promise<void> {
         window.scrollTo(0, 0);
       } else {
         document.documentElement.classList.remove("ios-kb-open");
-        document.documentElement.style.removeProperty("--ios-vv-height");
         document.documentElement.style.removeProperty("--ios-vv-top");
       }
     };
