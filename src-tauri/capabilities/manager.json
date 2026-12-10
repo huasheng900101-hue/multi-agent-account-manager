@@ -53,6 +53,7 @@
     "allow-clear-direct-chat",
     "allow-cancel-direct-message",
     "allow-retry-direct-message",
+    "allow-sync-muse-direct-history",
     "allow-export-chat-markdown",
     "allow-set-protocol-capture-enabled",
     "allow-export-protocol-capture",
