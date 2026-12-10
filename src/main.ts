@@ -17942,6 +17942,11 @@ async function bootstrap(): Promise<void> {
   await syncNativeLanguage();
   syncViewModeFromSnapshot(snapshot);
   if (isMobilePlatform(snapshot.platform)) {
+    // 无键盘时的满高基线：只在没聚焦输入框时取最大值。0.7.28 加了
+    // interactive-widget=resizes-content 后，键盘弹起时 innerHeight 也会
+    // 跟着缩，旧的 vv.height < innerHeight - 150 永远为假，键盘检测直接
+    // 失效——这就是 0.7.28 顶栏还会被顶出去的原因。
+    let baselineViewportHeight = 0;
     const syncIosViewport = () => {
       const vv = window.visualViewport;
       if (!vv) return;
@@ -17952,7 +17957,14 @@ async function bootstrap(): Promise<void> {
             activeEl.tagName === "TEXTAREA" ||
             activeEl.isContentEditable)
       );
-      const keyboardVisible = hasEditableFocus && vv.height < window.innerHeight - 150;
+      if (!hasEditableFocus) {
+        baselineViewportHeight = Math.max(baselineViewportHeight, window.innerHeight, vv.height);
+      }
+      const visibleHeight = Math.min(vv.height, window.innerHeight);
+      const keyboardVisible =
+        hasEditableFocus &&
+        baselineViewportHeight > 0 &&
+        visibleHeight < baselineViewportHeight - 150;
       if (keyboardVisible) {
         document.documentElement.classList.add("ios-kb-open");
         document.documentElement.style.setProperty("--ios-vv-height", `${Math.round(vv.height)}px`);
@@ -17960,7 +17972,7 @@ async function bootstrap(): Promise<void> {
           "--ios-vv-top",
           `${Math.max(0, Math.round(vv.offsetTop))}px`
         );
-        // 键盘弹起时 iOS 会把页面往上顶（scroll-into-view），把文档滚动归零，
+        // 键盘弹起时 iOS 会把可视视口往上滚（scroll-into-view），把文档滚动归零，
         // 否则悬浮的顶栏/消息会被顶出可视区，切出去再回来才会好。
         window.scrollTo(0, 0);
       } else {
@@ -17979,6 +17991,7 @@ async function bootstrap(): Promise<void> {
     window.addEventListener("resize", handleRotateOrResize);
     window.addEventListener("pageshow", handleRotateOrResize);
     window.addEventListener("orientationchange", () => {
+      baselineViewportHeight = 0;
       handleRotateOrResize();
       window.setTimeout(handleRotateOrResize, 120);
       window.setTimeout(handleRotateOrResize, 350);

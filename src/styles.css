@@ -1899,6 +1899,15 @@ body,
   height: var(--ios-vv-height, 100%);
 }
 
+/* 键盘弹起时可视视口会上滚，顶栏是 fixed 在布局视口顶部的，不跟这个
+   偏移量走就会被顶出屏幕；让它跟可视视口顶部对齐。 */
+:root.ios-kb-open .mobile-shell .inline-modal.direct-fullscreen-overlay .group-chat-header,
+:root.ios-kb-open .mobile-shell .inline-modal.direct-fullscreen-overlay .cue-direct-header,
+:root.ios-kb-open .mobile-shell .inline-modal.direct-fullscreen-overlay .wx-mob-chat-header,
+:root.ios-kb-open .mobile-shell .group-chat-stage .wx-mob-group-header.wx-float-header{
+  top:calc(var(--ios-vv-top, 0px) + env(safe-area-inset-top,0px) + 4px) !important;
+}
+
 .mobile-shell .inline-modal.direct-fullscreen-overlay .cue-direct-modal {
   width: 100%;
   max-width: none;
