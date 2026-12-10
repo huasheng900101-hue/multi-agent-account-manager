@@ -2037,6 +2037,25 @@ function flushPendingRender(): void {
   pendingRender = false;
   render();
 }
+
+// 离开聊天页前先让聊天输入框失焦：WKWebView 里输入框在键盘收起动画
+// 中途被 render 销毁，键盘会丢掉 first responder、卡住不收。调用方
+// 在 blur 之后要等一小会儿（键盘收起动画约 250ms，滑出动画本身的
+// 等待时间一般就够了）再渲染销毁输入框。返回 true 表示刚才确实有
+// 聊天输入框聚焦、需要等；false 表示没在打字，不用等。
+function blurChatInput(): boolean {
+  const activeEl = document.activeElement as HTMLElement | null;
+  const isChatInput = Boolean(
+    activeEl &&
+      (activeEl.id === "group-chat-input" || activeEl.id === "cue-direct-input") &&
+      (activeEl instanceof HTMLTextAreaElement || activeEl instanceof HTMLInputElement)
+  );
+  if (isChatInput && activeEl) {
+    activeEl.blur();
+    return true;
+  }
+  return false;
+}
 let lastDesktopNoticeText: string | null = null;
 let desktopNoticeTimer: number | undefined;
 let desktopNoticeHovering = false;
@@ -10931,7 +10950,11 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
 
   // 协议 modal 退出（带滑出动画）：返回按钮用 class 动画；侧滑已用行内位移滑出，传 true 跳过 class 动画，避免跳回。
   const closeCueAuthModalAnimated = async (alreadySlidOut = false): Promise<void> => {
+    const hadChatInputFocused = blurChatInput();
     if (modal.kind !== "cue-auth") {
+      if (hadChatInputFocused) {
+        await new Promise((r) => window.setTimeout(r, 150));
+      }
       await setModal({ kind: "none" });
       return;
     }
@@ -10940,15 +10963,23 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
       overlay.classList.remove("animate-in");
       overlay.classList.add("animate-out");
       await new Promise((r) => window.setTimeout(r, 280));
+    } else if (hadChatInputFocused) {
+      // 侧滑已滑出，无 class 动画可等；等键盘收起再关，避免键盘卡住。
+      await new Promise((r) => window.setTimeout(r, 150));
     }
     await setModal({ kind: "none" });
   };
 
   // 群聊退出：返回按钮用 class 动画，侧滑用行内跟手动效，两者视觉一致。
-  const exitGroupStage = (): void => {
+  const exitGroupStage = async (): Promise<void> => {
+    const hadChatInputFocused = blurChatInput();
     mobileGroupMenuOpen = false;
     mobileGroupMembersOpen = false;
     mobileGroupListOpen = true;
+    if (hadChatInputFocused) {
+      // 侧滑直接退回时没有动画可等；等键盘收起再渲染，避免键盘卡住。
+      await new Promise((r) => window.setTimeout(r, 150));
+    }
     render();
   };
 
@@ -11436,6 +11467,8 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
   });
 
   document.querySelector("#mobile-group-back-btn")?.addEventListener("click", async () => {
+    // 先失焦，250ms 滑出动画走完时键盘正好收起，再渲染销毁输入框。
+    blurChatInput();
     const stage = document.querySelector(".group-chat-stage");
     if (stage && isMobilePlatform(state.platform)) {
       stage.classList.add("animate-out");
