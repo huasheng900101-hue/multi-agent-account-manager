@@ -10953,7 +10953,7 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
     const hadChatInputFocused = blurChatInput();
     if (modal.kind !== "cue-auth") {
       if (hadChatInputFocused) {
-        await new Promise((r) => window.setTimeout(r, 150));
+        await new Promise((r) => window.setTimeout(r, 250));
       }
       await setModal({ kind: "none" });
       return;
@@ -10964,8 +10964,8 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
       overlay.classList.add("animate-out");
       await new Promise((r) => window.setTimeout(r, 280));
     } else if (hadChatInputFocused) {
-      // 侧滑已滑出，无 class 动画可等；等键盘收起再关，避免键盘卡住。
-      await new Promise((r) => window.setTimeout(r, 150));
+      // 侧滑已滑出，无 class 动画可等；等键盘收起（约 250ms）再关，避免键盘卡住。
+      await new Promise((r) => window.setTimeout(r, 250));
     }
     await setModal({ kind: "none" });
   };
@@ -10977,8 +10977,8 @@ function bindEvents(state: ManagerSnapshot, provider: ProviderInfo): void {
     mobileGroupMembersOpen = false;
     mobileGroupListOpen = true;
     if (hadChatInputFocused) {
-      // 侧滑直接退回时没有动画可等；等键盘收起再渲染，避免键盘卡住。
-      await new Promise((r) => window.setTimeout(r, 150));
+      // 侧滑直接退回时没有动画可等；等键盘收起（约 250ms）再渲染，避免键盘卡住。
+      await new Promise((r) => window.setTimeout(r, 250));
     }
     render();
   };
